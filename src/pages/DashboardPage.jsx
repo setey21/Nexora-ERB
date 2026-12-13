@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Building2,
   Package,
@@ -9,6 +10,7 @@ import {
   ArrowUpRight,
   ReceiptText,
   CircleDollarSign,
+  ShieldCheck,
 } from 'lucide-react'
 import {
   Area,
@@ -34,11 +36,22 @@ import {
 import PageHeader from '../components/ui/PageHeader'
 import { Card, CardHeader } from '../components/ui/Card'
 import EmptyState from '../components/ui/EmptyState'
+import SuperAdminDashboardPage from './platform/SuperAdminDashboardPage'
+import {
+  getCompanyAdminSummary,
+  getCompanyAudit,
+  getCompanyNotifications,
+} from '../services/company/companyAdminService'
+import { getPendingApprovalCount } from '../services/manager/managerApprovalService'
 
 export default function DashboardPage() {
+  const { t } = useTranslation()
   const { user } = useAuth()
   const { companies, activeCompany } = useCompany()
   const [dashboardData, setDashboardData] = useState({})
+  const [companySummary, setCompanySummary] = useState(null)
+  const [companyNotifications, setCompanyNotifications] = useState([])
+  const [companyAudit, setCompanyAudit] = useState([])
   const liveInventory = useMemo(
     () => inventoryService.getSummary(activeCompany?.id),
     [activeCompany?.id],
@@ -98,6 +111,20 @@ export default function DashboardPage() {
     }
   }, [activeCompany])
 
+  useEffect(() => {
+    let active = true
+    if (user.role === 'COMPANY_ADMIN' && activeCompany) {
+      getCompanyAdminSummary(activeCompany.id, activeCompany).then((summary) => {
+        if (active) setCompanySummary(summary)
+      })
+      setCompanyNotifications(getCompanyNotifications(activeCompany.id))
+      setCompanyAudit(getCompanyAudit(activeCompany.id))
+    }
+    return () => {
+      active = false
+    }
+  }, [activeCompany, user.role])
+
   const cards = useMemo(() => {
     if (isSuperAdmin) {
       return [
@@ -109,6 +136,27 @@ export default function DashboardPage() {
           tone: 'lime',
         },
         { label: 'Platform users', value: '4', icon: Users, tone: 'blue' },
+      ]
+    }
+
+    if (user.role === 'COMPANY_ADMIN' && companySummary) {
+      return [
+        { label: 'Total employees', value: String(companySummary.totalEmployees), icon: Users, tone: 'lime' },
+        { label: 'Active employees', value: String(companySummary.activeEmployees), icon: ShieldCheck, tone: 'blue' },
+        { label: 'Departments', value: String(companySummary.departments), icon: Building2, tone: 'blue' },
+        { label: 'Branches', value: String(companySummary.branches), icon: Building2, tone: 'lime' },
+        { label: 'Warehouses', value: String(companySummary.warehouses), icon: Warehouse, tone: 'blue' },
+        { label: 'Pending approvals', value: String(companySummary.pendingApprovals), icon: ReceiptText, tone: 'amber' },
+      ]
+    }
+
+    if (user.role === 'MANAGER') {
+      const pendingApprovals = getPendingApprovalCount(activeCompany?.id, user)
+      return [
+        { label: 'Pending approvals', value: String(pendingApprovals), icon: ReceiptText, tone: 'lime' },
+        { label: 'Assigned scope', value: user.scope || 'Company', icon: Building2, tone: 'blue' },
+        { label: 'Approval limit', value: `${Number(user.apapprovalLimit || user.approvalLimit || 0).toLocaleString()} ETB`, icon: Calculator, tone: 'amber' },
+        { label: 'Assigned functions', value: String(user.functions?.length || 0), icon: ShieldCheck, tone: 'blue' },
       ]
     }
 
@@ -182,22 +230,29 @@ export default function DashboardPage() {
     companies,
     dashboardData,
     employeeSummary,
+    companySummary,
     isSuperAdmin,
     liveAccounting,
     liveProcurement,
     liveSales,
     user.functions,
+    user,
+    user.role,
   ])
 
   const hasSalesChart =
     user.role === 'COMPANY_ADMIN' ||
     (user.functions?.includes('Sales') && dashboardData.sales?.trend?.length)
 
+  if (isSuperAdmin) {
+    return <SuperAdminDashboardPage />
+  }
+
   return (
     <>
       <PageHeader
         eyebrow={isSuperAdmin ? 'Platform dashboard' : 'Company workspace'}
-        title={`Welcome, ${user.name}`}
+        title={`${t('workspace.welcome')}, ${user.name}`}
         description={
           isSuperAdmin
             ? 'Monitor companies and platform activity.'
@@ -268,7 +323,46 @@ export default function DashboardPage() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,.7fr)]">
-        {user.role === 'EMPLOYEE' && employeeTasks.length > 0 ? (
+        {user.role === 'MANAGER' ? (
+          <Card>
+            <CardHeader title="Manager actions" description="Your assigned approval and operational workspace" />
+            <div className="space-y-3 p-5">
+              <a
+                href="/app/manager/approvals"
+                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 transition hover:-translate-y-0.5 hover:border-[#173c72]/30 hover:shadow-md"
+              >
+                <div>
+                  <strong className="block text-sm text-slate-900">Approval Inbox</strong>
+                  <span className="mt-1 block text-xs text-slate-500">
+                    Review transactions within your scope and approval limit
+                  </span>
+                </div>
+                <ArrowUpRight size={17} className="shrink-0 text-[#173c72]" />
+              </a>
+            </div>
+          </Card>
+        ) : user.role === 'COMPANY_ADMIN' ? (
+          <Card>
+            <CardHeader title="Company activity" description="Recent tenant administration and operations" />
+            <div className="space-y-3 p-5">
+              {companyAudit.length > 0 ? (
+                companyAudit.slice(0, 6).map((item) => (
+                  <div key={item.id} className="rounded-xl border border-slate-200 p-3">
+                    <strong className="block text-sm text-slate-900">{item.action}</strong>
+                    <span className="mt-1 block text-xs text-slate-500">
+                      {item.actor} · {item.recordType} {item.recordId}
+                    </span>
+                    <span className="mt-2 block text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                      {new Date(item.timestamp).toLocaleString()}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <EmptyState title="No recent activity" description="Tenant activity will appear here as company actions are recorded." />
+              )}
+            </div>
+          </Card>
+        ) : user.role === 'EMPLOYEE' && employeeTasks.length > 0 ? (
           <Card>
             <CardHeader title="Pending tasks" description="Work assigned to this employee workspace" />
             <div className="space-y-3 p-5">
@@ -330,9 +424,28 @@ export default function DashboardPage() {
         )}
 
         <Card>
-          <CardHeader title="Recent activity" description="Latest mock company events" />
+          <CardHeader
+            title={user.role === 'COMPANY_ADMIN' ? 'Notifications' : 'Recent activity'}
+            description={user.role === 'COMPANY_ADMIN' ? 'Unread company alerts' : 'Latest mock company events'}
+          />
           <div className="p-5">
-            {user.role === 'EMPLOYEE' && employeeActivities.length > 0 ? (
+            {user.role === 'COMPANY_ADMIN' ? (
+              companyNotifications.length > 0 ? (
+                <div className="space-y-3">
+                  {companyNotifications.slice(0, 6).map((item) => (
+                    <div key={item.id} className="rounded-xl border border-slate-200 p-3">
+                      <strong className="block text-sm text-slate-900">{item.title}</strong>
+                      <span className="mt-1 block text-xs text-slate-500">{item.message}</span>
+                      <span className="mt-2 block text-[10px] font-bold uppercase tracking-wider text-[#173c72]">
+                        {item.category || 'Company'} · {item.read ? 'Read' : 'Unread'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState title="No notifications" description="Company alerts and pending approvals will appear here." />
+              )
+            ) : user.role === 'EMPLOYEE' && employeeActivities.length > 0 ? (
               <div className="space-y-3">
                 {employeeActivities.map((item) => (
                   <div key={item.id} className="flex items-start gap-3 rounded-lg bg-slate-50 p-3">

@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState } from 'react'
 import { authService } from '../services/auth/mockAuthService'
+import { changeLanguage } from '../i18n/index'
 
 const AuthContext = createContext(null)
 
@@ -12,6 +13,11 @@ export function AuthProvider({ children }) {
       async login(email, password) {
         const nextUser = await authService.login(email, password)
         setUser(nextUser)
+        const preferredLanguage =
+          localStorage.getItem(`nexora.userLanguage.${nextUser.id}`) ||
+          nextUser.preferredLanguage ||
+          'en'
+        await changeLanguage(preferredLanguage, nextUser.id)
         return nextUser
       },
       logout() {

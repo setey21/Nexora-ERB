@@ -15,8 +15,11 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCompany } from '../context/CompanyContext'
 import { buildNavigation } from '../services/navigation/navigationService'
+import { useTranslation } from 'react-i18next'
+import LanguageSelector from '../i18n/components/LanguageSelector'
 
 export default function AppLayout() {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   const { activeCompany } = useCompany()
   const navigate = useNavigate()
@@ -25,6 +28,52 @@ export default function AppLayout() {
   const [collapsedGroups, setCollapsedGroups] = useState({})
 
   const links = buildNavigation(user, activeCompany)
+  const linkTranslationKeys = {
+    Dashboard: 'navigation.dashboard',
+    Companies: 'navigation.companies',
+    Subscriptions: 'navigation.subscriptions',
+    'Subscription Plans': 'navigation.subscriptionPlans',
+    'Platform Users': 'navigation.platformUsers',
+    'Roles and Permissions': 'navigation.rolesPermissions',
+    'Business Types': 'navigation.businessTypes',
+    'Audit Logs': 'navigation.auditLogs',
+    'System Health': 'navigation.systemHealth',
+    'Customer Support': 'navigation.customerSupport',
+    'Platform Settings': 'navigation.platformSettings',
+    'Company profile': 'navigation.companyProfile',
+    Employees: 'navigation.employees',
+    Departments: 'navigation.departments',
+    Branches: 'navigation.branches',
+    Warehouses: 'navigation.warehouses',
+    Notifications: 'navigation.notifications',
+    'Audit trail': 'navigation.auditTrail',
+    'Stock balance': 'navigation.stockBalance',
+    'Stock ledger': 'navigation.stockLedger',
+    'Stock movements': 'navigation.stockMovements',
+    'Purchase Order': 'navigation.purchaseOrder',
+    'Goods Receiving': 'navigation.goodsReceiving',
+    'Store Request': 'navigation.storeRequest',
+    'Store Issue': 'navigation.storeIssue',
+    'Store Transfer': 'navigation.storeTransfer',
+    'Store Return': 'navigation.storeReturn',
+    'Stock Adjustment': 'navigation.stockAdjustment',
+    'Item Consumption': 'navigation.itemConsumption',
+    'Cash Sales': 'navigation.cashSales',
+    'Credit Sales': 'navigation.creditSales',
+    'Sales Adjustment': 'navigation.salesAdjustment',
+    'Sales Return': 'navigation.salesReturn',
+    Customers: 'navigation.customers',
+    Procurement: 'navigation.procurement',
+    Accounting: 'navigation.accounting',
+    Reports: 'navigation.reports',
+    'Approval Inbox': 'navigation.approvalInbox',
+    'My Profile': 'navigation.myProfile',
+  }
+
+  function translateLink(link) {
+    const key = linkTranslationKeys[link.label]
+    return key ? t(key) : link.label
+  }
 
   function handleLogout() {
     logout()
@@ -99,7 +148,7 @@ export default function AppLayout() {
               }
             >
               <link.icon size={17} />
-              {!sidebarCollapsed && <span>{link.label}</span>}
+              {!sidebarCollapsed && <span>{translateLink(link)}</span>}
             </NavLink>
           ))}
 
@@ -128,7 +177,9 @@ export default function AppLayout() {
                   <GroupIcon size={17} />
                   {!sidebarCollapsed && (
                     <>
-                      <span className="flex-1 text-left">{groupName}</span>
+                      <span className="flex-1 text-left">
+                        {t(groupName === 'Sales' ? 'navigation.sales' : 'navigation.inventory')}
+                      </span>
                       {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
                     </>
                   )}
@@ -149,7 +200,7 @@ export default function AppLayout() {
                         }
                       >
                         <link.icon size={16} />
-                        <span>{link.label}</span>
+                        <span>{translateLink(link)}</span>
                       </NavLink>
                     ))}
                   </div>
@@ -176,10 +227,12 @@ export default function AppLayout() {
               <div className="h-8 w-px bg-white/15" />
               <div>
                 <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-blue-200/70">
-                  Active company
+                  {user.role === 'SUPER_ADMIN' ? 'Platform' : 'Active company'}
                 </span>
                 <strong className="mt-0.5 block text-sm text-white">
-                  {activeCompany?.name || 'NEXORA'}
+                  {user.role === 'SUPER_ADMIN'
+                    ? 'NEXORA Administration'
+                    : activeCompany?.name || 'NEXORA'}
                 </strong>
               </div>
               <span className="rounded-full border border-[#b7f52a]/40 bg-[#b7f52a]/10 px-3 py-1 text-xs font-bold text-[#d8ff69]">
@@ -188,6 +241,7 @@ export default function AppLayout() {
             </div>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <LanguageSelector compact />
             <button
               aria-label="Notifications"
               className="relative grid h-9 w-9 place-items-center rounded-lg text-blue-100 transition hover:bg-white/10"
@@ -224,9 +278,11 @@ export default function AppLayout() {
         </main>
         <footer className="border-t border-[#0f2033] bg-[#14283F] px-5 py-3 text-blue-100 sm:px-8">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
-            <span>© 2026 NEXORA Business ERP</span>
+            <span>{t('footer.copyright')}</span>
             <span>
-              {activeCompany?.name || 'NEXORA'} · {activeCompany?.businessType || 'Business workspace'}
+              {user.role === 'SUPER_ADMIN'
+                ? t('footer.platform')
+                : `${activeCompany?.name || 'NEXORA'} · ${activeCompany?.businessType || 'Business workspace'}`}
             </span>
           </div>
         </footer>

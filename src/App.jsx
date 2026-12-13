@@ -20,6 +20,9 @@ import EnterprisePage from './pages/EnterprisePage'
 import InventoryOperationsPage from './pages/inventory/InventoryOperationsPage'
 import BusinessOperationsPage from './pages/BusinessOperationsPage'
 import MyProfilePage from './pages/MyProfilePage'
+import PlatformManagementPage from './pages/platform/PlatformManagementPage'
+import AccountingWorkspacePage from './pages/AccountingWorkspacePage'
+import ManagerApprovalsPage from './pages/ManagerApprovalsPage'
 
 function App() {
   return (
@@ -31,6 +34,9 @@ function App() {
           <Route path="/app/dashboard" element={<DashboardPage />} />
           <Route path="/app/profile" element={<ProtectedRoute />}>
             <Route index element={<MyProfilePage />} />
+          </Route>
+          <Route path="/app/manager/approvals" element={<ProtectedRoute roles={['MANAGER', 'COMPANY_ADMIN', 'SUPER_ADMIN']} />}>
+            <Route index element={<ManagerApprovalsPage />} />
           </Route>
           <Route path="/module/sales-return" element={<Navigate replace to="/app/sales/sales-return" />} />
           <Route path="/module/cash-sales" element={<Navigate replace to="/app/sales/cash-sales" />} />
@@ -46,6 +52,15 @@ function App() {
           >
             <Route index element={<CompaniesPage />} />
           </Route>
+          <Route path="/app/platform/subscriptions" element={<ProtectedRoute roles={['SUPER_ADMIN']} />}><Route index element={<PlatformManagementPage />} /></Route>
+          <Route path="/app/platform/plans" element={<ProtectedRoute roles={['SUPER_ADMIN']} />}><Route index element={<PlatformManagementPage />} /></Route>
+          <Route path="/app/platform/users" element={<ProtectedRoute roles={['SUPER_ADMIN']} />}><Route index element={<PlatformManagementPage />} /></Route>
+          <Route path="/app/platform/roles" element={<ProtectedRoute roles={['SUPER_ADMIN']} />}><Route index element={<PlatformManagementPage />} /></Route>
+          <Route path="/app/platform/business-types" element={<ProtectedRoute roles={['SUPER_ADMIN']} />}><Route index element={<PlatformManagementPage />} /></Route>
+          <Route path="/app/platform/audit" element={<ProtectedRoute roles={['SUPER_ADMIN']} />}><Route index element={<PlatformManagementPage />} /></Route>
+          <Route path="/app/platform/health" element={<ProtectedRoute roles={['SUPER_ADMIN']} />}><Route index element={<PlatformManagementPage />} /></Route>
+          <Route path="/app/platform/support" element={<ProtectedRoute roles={['SUPER_ADMIN']} />}><Route index element={<PlatformManagementPage />} /></Route>
+          <Route path="/app/platform/settings" element={<ProtectedRoute roles={['SUPER_ADMIN']} />}><Route index element={<PlatformManagementPage />} /></Route>
           <Route
             path="/app/company-profile"
             element={<ProtectedRoute roles={['COMPANY_ADMIN']} />}
@@ -107,6 +122,63 @@ function App() {
           </Route>
           <Route path="/app/inventory/item-consumption" element={<ProtectedRoute functionName="Inventory" />}>
             <Route index element={<InventoryOperationsPage />} />
+          </Route>
+          <Route path="/app/accounting/chart-of-accounts" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/journal-entries" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingPage />} />
+          </Route>
+          <Route path="/app/accounting/general-ledger" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/receivables" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/payables" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/customer-receipts" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/supplier-payments" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/expenses" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/bank-accounts" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/reconciliation" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/tax" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/trial-balance" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/profit-and-loss" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/balance-sheet" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/cash-flow" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/periods" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/fiscal-year" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/financial-audit" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
+          </Route>
+          <Route path="/app/accounting/payments" element={<ProtectedRoute functionName="Accounting" />}>
+            <Route index element={<AccountingWorkspacePage />} />
           </Route>
           <Route path="/app/accounting" element={<ProtectedRoute functionName="Accounting" />}>
             <Route index element={<AccountingPage />} />

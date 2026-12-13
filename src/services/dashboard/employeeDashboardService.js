@@ -22,7 +22,11 @@ export function getEmployeeProfile(user, activeCompany) {
     name: employee?.fullName || user.name,
     role:
       employee?.role ||
-      (user.role === 'EMPLOYEE' ? 'Employee' : user.role.replace('_', ' ')),
+      (user.role === 'EMPLOYEE'
+        ? 'Employee'
+        : user.role === 'MANAGER'
+          ? user.managerType || 'Manager'
+          : user.role.replace('_', ' ')),
     email: employee?.email || user.email,
     phone: employee?.phone || 'Not assigned',
     department: employee?.department || 'Not assigned',

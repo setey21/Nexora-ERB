@@ -10,6 +10,9 @@ import {
   ChartNoAxesCombined,
   Settings,
   BellRing,
+  Activity,
+  CreditCard,
+  ShieldCheck,
   UserCircle,
 } from 'lucide-react'
 
@@ -41,6 +44,24 @@ export const NAVIGATION_BY_FUNCTION = {
   ],
   Accounting: [
     { to: '/app/accounting', label: 'Transactions', permission: 'View' },
+    { to: '/app/accounting/chart-of-accounts', label: 'Chart of Accounts', permission: 'View' },
+    { to: '/app/accounting/journal-entries', label: 'Journal Entries', permission: 'View' },
+    { to: '/app/accounting/general-ledger', label: 'General Ledger', permission: 'View' },
+    { to: '/app/accounting/receivables', label: 'Accounts Receivable', permission: 'View' },
+    { to: '/app/accounting/payables', label: 'Accounts Payable', permission: 'View' },
+    { to: '/app/accounting/customer-receipts', label: 'Customer Receipts', permission: 'View' },
+    { to: '/app/accounting/supplier-payments', label: 'Supplier Payments', permission: 'View' },
+    { to: '/app/accounting/expenses', label: 'Expenses', permission: 'View' },
+    { to: '/app/accounting/bank-accounts', label: 'Bank Accounts', permission: 'View' },
+    { to: '/app/accounting/reconciliation', label: 'Bank Reconciliation', permission: 'View' },
+    { to: '/app/accounting/tax', label: 'Tax Management', permission: 'View' },
+    { to: '/app/accounting/trial-balance', label: 'Trial Balance', permission: 'View' },
+    { to: '/app/accounting/profit-and-loss', label: 'Profit and Loss', permission: 'View' },
+    { to: '/app/accounting/balance-sheet', label: 'Balance Sheet', permission: 'View' },
+    { to: '/app/accounting/cash-flow', label: 'Cash Flow', permission: 'View' },
+    { to: '/app/accounting/periods', label: 'Accounting Periods', permission: 'View' },
+    { to: '/app/accounting/fiscal-year', label: 'Fiscal Year', permission: 'View' },
+    { to: '/app/accounting/financial-audit', label: 'Financial Audit Trail', permission: 'View' },
     { to: '/app/accounting/payments', label: 'Payments', permission: 'View' },
     { to: '/app/accounting/receivables', label: 'Receivables', permission: 'View' },
     { to: '/app/accounting/payables', label: 'Payables', permission: 'View' },
@@ -90,6 +111,15 @@ export function buildNavigation(user, activeCompany) {
     return [
       { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/app/company', label: 'Companies', icon: Building2 },
+      { to: '/app/platform/subscriptions', label: 'Subscriptions', icon: ReceiptText },
+      { to: '/app/platform/plans', label: 'Subscription Plans', icon: CreditCard },
+      { to: '/app/platform/users', label: 'Platform Users', icon: Users },
+      { to: '/app/platform/roles', label: 'Roles and Permissions', icon: ShieldCheck },
+      { to: '/app/platform/business-types', label: 'Business Types', icon: Building2 },
+      { to: '/app/platform/audit', label: 'Audit Logs', icon: ReceiptText },
+      { to: '/app/platform/health', label: 'System Health', icon: Activity },
+      { to: '/app/platform/support', label: 'Customer Support', icon: BellRing },
+      { to: '/app/platform/settings', label: 'Platform Settings', icon: Settings },
     ]
   }
   if (user.role === 'COMPANY_ADMIN') {
@@ -108,6 +138,39 @@ export function buildNavigation(user, activeCompany) {
         ? [{ to: '/app/settings', label: 'Settings', icon: Settings }]
         : []),
     ]
+  }
+
+  if (user.role === 'MANAGER') {
+    const seen = new Set()
+    const links = [{ to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard }]
+    for (const functionName of user.functions || []) {
+      for (const item of NAVIGATION_BY_FUNCTION[functionName] || []) {
+        if (
+          seen.has(item.to) ||
+          !activeCompany?.enabledModules?.includes(MODULE_BY_FUNCTION[functionName]) ||
+          !(user.permissions?.[functionName] || []).includes(item.permission)
+        ) {
+          continue
+        }
+        seen.add(item.to)
+        links.push({
+          ...item,
+          icon:
+            functionName === 'Sales'
+              ? ShoppingCart
+              : functionName === 'Inventory'
+                ? Package
+                : functionName === 'Procurement'
+                  ? ReceiptText
+                  : functionName === 'Reports and Analytics'
+                    ? ChartNoAxesCombined
+                    : Package,
+        })
+      }
+    }
+    links.push({ to: '/app/manager/approvals', label: 'Approval Inbox', icon: ShieldCheck })
+    links.push({ to: '/app/profile', label: 'My Profile', icon: UserCircle })
+    return links
   }
 
   const seen = new Set()

@@ -5,8 +5,11 @@ import { useAuth } from '../context/AuthContext'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Notification from '../components/ui/Notification'
+import { useTranslation } from 'react-i18next'
+import LanguageSelector from '../i18n/components/LanguageSelector'
 
 export default function LoginPage() {
+  const { t } = useTranslation()
   const { user, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -89,12 +92,15 @@ export default function LoginPage() {
 
       <section className="flex items-center justify-center bg-[#173b73] px-5 py-5 sm:px-10 lg:px-10">
         <div className="w-full max-w-[420px] rounded-none border-0 px-2 py-4 sm:px-6">
+          <div className="mb-3 flex justify-end">
+            <LanguageSelector compact={false} />
+          </div>
           <div className="mb-6 text-center text-white">
             <p className="text-[13px] font-black uppercase tracking-[0.22em] text-[#b7f52a]">
-              Account access
+              {t('auth.accountAccess')}
             </p>
-            <h2 className="mt-2 text-[24px] font-bold">Welcome back</h2>
-            <p className="mt-3 text-[16px] text-slate-200">Sign in to continue to your workspace.</p>
+            <h2 className="mt-2 text-[24px] font-bold">{t('auth.welcomeBack')}</h2>
+            <p className="mt-3 text-[16px] text-slate-200">{t('auth.signIn')}</p>
             <div className="mx-auto mt-5 grid h-[96px] w-[96px] place-items-center rounded-full border-[4px] border-white bg-[#b7f52a] text-[42px] font-black text-[#173b73]">
               A
             </div>
@@ -104,7 +110,7 @@ export default function LoginPage() {
 
           <form className="space-y-4" onSubmit={submit}>
             <label className="block" htmlFor="email">
-              <span className="mb-2 block text-[18px] font-bold text-slate-100">Username</span>
+              <span className="mb-2 block text-[18px] font-bold text-slate-100">{t('auth.username')}</span>
             </label>
             <Input
               id="email"
@@ -117,7 +123,7 @@ export default function LoginPage() {
               required
             />
             <label className="block" htmlFor="password">
-              <span className="mb-2 block text-[18px] font-bold text-slate-100">Password</span>
+              <span className="mb-2 block text-[18px] font-bold text-slate-100">{t('auth.password')}</span>
             </label>
             <div className="relative">
               <Input
@@ -137,7 +143,7 @@ export default function LoginPage() {
                 onClick={() => setShowPassword((value) => !value)}
                 type="button"
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? t('auth.hide') : t('auth.show')}
               </button>
             </div>
             <Button
@@ -146,7 +152,7 @@ export default function LoginPage() {
               type="submit"
               disabled={submitting}
             >
-              {submitting ? 'Signing in…' : 'Login'}
+              {submitting ? t('auth.signingIn') : t('auth.login')}
             </Button>
           </form>
         </div>

@@ -42,7 +42,13 @@ export function UserManagementProvider({ children }) {
   )
 
   const value = useMemo(
-    () => ({ employees, createEmployee, updateEmployee, refresh, getPermissionTemplate: mockUserService.getPermissionTemplate }),
+    () => ({
+      employees,
+      createEmployee,
+      updateEmployee,
+      refresh,
+      getPermissionTemplate: mockUserService.getPermissionTemplate,
+    }),
     [employees, createEmployee, updateEmployee, refresh],
   )
 

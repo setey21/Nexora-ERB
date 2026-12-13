@@ -13,6 +13,7 @@ import Modal from '../components/ui/Modal'
 import PageHeader from '../components/ui/PageHeader'
 import Table from '../components/ui/Table'
 import Notification from '../components/ui/Notification'
+import { recordCompanyAudit } from '../services/company/companyAdminService'
 
 export default function EmployeesPage() {
   const { user } = useAuth()
@@ -20,6 +21,7 @@ export default function EmployeesPage() {
   const { employees, createEmployee, updateEmployee, refresh, getPermissionTemplate } = useUserManagement()
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const [editingId, setEditingId] = useState(null)
   const [draft, setDraft] = useState({
     fullName: '',
     employeeId: '',
@@ -66,22 +68,53 @@ export default function EmployeesPage() {
       label: 'Status',
       render: (value, row) =>
         canCreateEmployees ? (
-          <Button
-            size="sm"
-            variant={value === 'Active' ? 'danger' : 'secondary'}
-            onClick={async () => {
-              await updateEmployee(row.id, {
-                status: value === 'Active' ? 'Suspended' : 'Active',
-              })
-              setNotice(
-                value === 'Active'
-                  ? 'Employee account suspended.'
-                  : 'Employee account reactivated.',
-              )
-            }}
-          >
-            {value === 'Active' ? 'Suspend' : 'Reactivate'}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setEditingId(row.id)
+                setDraft({
+                  fullName: row.fullName,
+                  employeeId: row.employeeId,
+                  email: row.email,
+                  phone: row.phone,
+                  department: row.department,
+                  role: row.role,
+                  branchId: row.branchId,
+                  warehouseIds: row.warehouseIds || [],
+                  functions: row.functions || [],
+                  permissions: row.permissions || {},
+                })
+                setOpen(true)
+              }}
+            >
+              Edit
+            </Button>
+            <Button
+              size="sm"
+              variant={value === 'Active' ? 'danger' : 'secondary'}
+              onClick={async () => {
+                const nextStatus = value === 'Active' ? 'Suspended' : 'Active'
+                await updateEmployee(row.id, { status: nextStatus })
+                recordCompanyAudit(
+                  activeCompany.id,
+                  user.name,
+                  nextStatus === 'Active' ? 'Reactivated employee' : 'Suspended employee',
+                  'employee',
+                  row.id,
+                  { previousStatus: value, status: nextStatus },
+                )
+                setNotice(
+                  nextStatus === 'Suspended'
+                    ? 'Employee account suspended.'
+                    : 'Employee account reactivated.',
+                )
+              }}
+            >
+              {value === 'Active' ? 'Suspend' : 'Reactivate'}
+            </Button>
+          </div>
         ) : (
           <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
             {value}
@@ -136,10 +169,32 @@ export default function EmployeesPage() {
       return
     }
     try {
-      await createEmployee({ ...draft, status: 'Active' })
+      if (editingId) {
+        await updateEmployee(editingId, { ...draft, status: draft.status || 'Active' })
+        recordCompanyAudit(
+          activeCompany.id,
+          user.name,
+          'Updated employee',
+          'employee',
+          editingId,
+          draft,
+        )
+        setNotice('Employee information and access updated.')
+      } else {
+        const created = await createEmployee({ ...draft, status: 'Active' })
+        recordCompanyAudit(
+          activeCompany.id,
+          user.name,
+          'Created employee',
+          'employee',
+          created.id,
+          draft,
+        )
+        setNotice('Employee access was saved.')
+      }
       await refresh()
-      setNotice('Employee access was saved.')
       setOpen(false)
+      setEditingId(null)
       setDraft({
         fullName: '',
         employeeId: '',
@@ -185,7 +240,7 @@ export default function EmployeesPage() {
 
       <Modal
         open={open}
-        title="Add employee"
+        title={editingId ? 'Edit employee' : 'Add employee'}
         description="Assign account information, functions, and action permissions."
         onClose={() => setOpen(false)}
       >

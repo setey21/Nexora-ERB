@@ -1,5 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { hasFunctionPermission } from '../../config/authorization'
+import { useCompany } from '../../context/CompanyContext'
 
 const PATH_FUNCTIONS = [
   ['/app/sales', 'Sales'],
@@ -14,7 +16,6 @@ const PATH_FUNCTIONS = [
   ['/app/suppliers', 'Supplier Management'],
   ['/app/branches', 'Branch Management'],
 ]
-import { useCompany } from '../../context/CompanyContext'
 
 const MODULE_BY_FUNCTION = {
   Sales: 'sales',
@@ -40,17 +41,13 @@ export default function ProtectedRoute({ roles, functionName, moduleKey }) {
   if (roles && !roles.includes(user.role)) {
     return <Navigate replace to="/app/dashboard" />
   }
+  const pathFunction = PATH_FUNCTIONS.find(([path]) =>
+    location.pathname.startsWith(path),
+  )?.[1]
+  const requiredAction = /\/new\/?$/.test(location.pathname) ? 'Create' : 'View'
+
   if (user.role === 'EMPLOYEE') {
-    const functionName = PATH_FUNCTIONS.find(([path]) =>
-      location.pathname.startsWith(path),
-    )?.[1]
-    if (
-      functionName &&
-      (!user.functions?.includes(functionName) ||
-        !user.permissions?.[functionName]?.includes(
-          location.pathname.includes('/new') ? 'Create' : 'View',
-        ))
-    ) {
+    if (pathFunction && !hasFunctionPermission(user, pathFunction, requiredAction)) {
       return <Navigate replace to="/app/dashboard" />
     }
   }
@@ -59,11 +56,12 @@ export default function ProtectedRoute({ roles, functionName, moduleKey }) {
     const enabled = activeCompany?.enabledModules?.includes(requiredModule)
     const isCompanyAdmin = user.role === 'COMPANY_ADMIN'
     const isSuperAdmin = user.role === 'SUPER_ADMIN'
-    const requiredAction = /\/new\/?$/.test(location.pathname) ? 'Create' : 'View'
-    const assigned = user.functions?.includes(functionName)
-    const permitted = (user.permissions?.[functionName] || []).includes(requiredAction)
-
-    if (!enabled || (!isSuperAdmin && !isCompanyAdmin && !(assigned && permitted))) {
+    if (
+      !enabled ||
+      (!isSuperAdmin &&
+        !isCompanyAdmin &&
+        !hasFunctionPermission(user, functionName, requiredAction))
+    ) {
       return <Navigate replace to="/app/dashboard" />
     }
   }

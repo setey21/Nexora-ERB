@@ -18,8 +18,11 @@ export const PERMISSION_ACTIONS = [
   'Create',
   'Edit',
   'Delete',
+  'Submit',
   'Approve',
   'Reject',
+  'Post',
+  'Reverse',
   'Export',
   'Print',
   'Manage',
@@ -54,7 +57,39 @@ export const PERMISSION_CODES = {
 }
 
 export function hasPermission(user, permissionCode) {
-  if (!user) return false
+  if (!user || typeof permissionCode !== 'string' || !permissionCode.trim()) return false
   if (user.role === 'SUPER_ADMIN' || user.role === 'COMPANY_ADMIN') return true
-  return (user.permissionCodes || []).includes(permissionCode)
+  return Array.isArray(user.permissionCodes) && user.permissionCodes.includes(permissionCode)
+}
+
+export function hasFunctionPermission(user, functionName, action = 'View') {
+  if (!user || !functionName || !PERMISSION_ACTIONS.includes(action)) return false
+  if (user.role === 'SUPER_ADMIN' || user.role === 'COMPANY_ADMIN') return true
+  return (
+    Array.isArray(user.functions) &&
+    user.functions.includes(functionName) &&
+    Array.isArray(user.permissions?.[functionName]) &&
+    user.permissions[functionName].includes(action)
+  )
+}
+
+export const COMPANY_PERMISSION_CODES = {
+  dashboardView: 'dashboard.view',
+  employeesView: 'employees.view',
+  employeesCreate: 'employees.create',
+  employeesEdit: 'employees.edit',
+  employeesDeactivate: 'employees.deactivate',
+  departmentsManage: 'departments.manage',
+  branchesManage: 'branches.manage',
+  warehousesManage: 'warehouses.manage',
+  inventoryView: 'inventory.view',
+  inventoryReceive: 'inventory.receive',
+  inventoryIssue: 'inventory.issue',
+  inventoryTransfer: 'inventory.transfer',
+  inventoryAdjust: 'inventory.adjust',
+  salesView: 'sales.view',
+  salesCreate: 'sales.create',
+  procurementView: 'procurement.view',
+  reportsView: 'reports.view',
+  settingsManage: 'settings.manage',
 }

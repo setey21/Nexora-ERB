@@ -10,6 +10,7 @@ import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
 import Notification from '../components/ui/Notification'
 import Table from '../components/ui/Table'
+import { recordCompanyAudit } from '../services/company/companyAdminService'
 
 const moduleConfig = {
   branches: {
@@ -17,21 +18,21 @@ const moduleConfig = {
     title: 'Branches',
     eyebrow: 'Branch management',
     icon: MapPin,
-    fields: ['name', 'code', 'city', 'status'],
+    fields: ['name', 'code', 'city', 'manager', 'employeeAssignments', 'warehouseAssignments', 'status'],
   },
   warehouses: {
     entity: 'warehouses',
     title: 'Warehouses',
     eyebrow: 'Warehouse management',
     icon: Warehouse,
-    fields: ['name', 'code', 'location', 'status'],
+    fields: ['name', 'code', 'location', 'manager', 'storekeepers', 'status'],
   },
   departments: {
     entity: 'departments',
     title: 'Departments',
     eyebrow: 'Human resources',
     icon: Building2,
-    fields: ['name', 'code', 'manager', 'status'],
+    fields: ['name', 'code', 'manager', 'employeeAssignments', 'status'],
   },
   notifications: {
     entity: 'notifications',
@@ -117,6 +118,14 @@ export default function EnterprisePage() {
       setDraft({})
       setOpen(false)
       setNotice(`${config.title} record created for ${activeCompany?.name}.`)
+      recordCompanyAudit(
+        activeCompany.id,
+        user.name,
+        `Created ${config.title.toLowerCase().replace(/s$/, '')}`,
+        moduleName,
+        draft.code || draft.name || draft.title || 'new-record',
+        draft,
+      )
     } catch (error) {
       setNotice(error.message)
     }

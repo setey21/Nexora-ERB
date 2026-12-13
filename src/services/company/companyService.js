@@ -5,6 +5,11 @@ export const COMPANY_MOCK_DATA = [
     shortName: 'AT',
     businessType: 'Electronics',
     status: 'Active',
+    subscriptionStatus: 'Active',
+    subscriptionPlan: 'Enterprise',
+    subscriptionStart: '2026-01-01',
+    subscriptionExpiry: '2026-12-31',
+    registrationNumber: 'REG-AT-001',
     subscription: 'Enterprise',
     currency: 'ETB',
     branches: [
@@ -23,6 +28,11 @@ export const COMPANY_MOCK_DATA = [
     shortName: 'HF',
     businessType: 'Clothing and Fashion',
     status: 'Active',
+    subscriptionStatus: 'Active',
+    subscriptionPlan: 'Professional',
+    subscriptionStart: '2026-02-01',
+    subscriptionExpiry: '2027-01-31',
+    registrationNumber: 'REG-HF-002',
     subscription: 'Professional',
     currency: 'ETB',
     branches: [{ id: 'branch-bole', name: 'Bole Branch' }],
@@ -35,6 +45,11 @@ export const COMPANY_MOCK_DATA = [
     shortName: 'FM',
     businessType: 'Supermarket and Grocery',
     status: 'Suspended',
+    subscriptionStatus: 'Expired',
+    subscriptionPlan: 'Starter',
+    subscriptionStart: '2025-09-01',
+    subscriptionExpiry: '2026-08-31',
+    registrationNumber: 'REG-FM-003',
     subscription: 'Starter',
     currency: 'ETB',
     branches: [{ id: 'branch-piazza', name: 'Piazza Branch' }],
@@ -73,5 +88,8 @@ export const companyService = {
     const updated = { ...company, ...updates }
     companies = companies.map((item) => item.id === companyId ? updated : item)
     return updated
+  },
+  async setCompanyStatus(companyId, status) {
+    return this.updateCompany(companyId, { status })
   },
 }

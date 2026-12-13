@@ -22,7 +22,7 @@ const initialStore = {
     { id: 'po-1', businessId: 'company-addis-tech', reference: 'PO-1001', supplier: 'Global Electronics', date: '2026-12-12', total: 42000, status: 'Approved' },
   ],
   accounting: [
-    { id: 'txn-1', businessId: 'company-addis-tech', date: '2026-12-13', reference: 'INV-1001', description: 'Opening receivable', debit: 18500, credit: 0, status: 'Posted' },
+    { id: 'txn-1', businessId: 'company-addis-tech', date: '2026-12-13', reference: 'INV-1001', description: 'Opening receivable', debit: 18500, credit: 18500, status: 'Posted' },
   ],
   branches: [],
   warehouses: [],
