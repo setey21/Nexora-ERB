@@ -17,6 +17,7 @@ import { useCompany } from '../context/CompanyContext'
 import { buildNavigation } from '../services/navigation/navigationService'
 import { useTranslation } from 'react-i18next'
 import LanguageSelector from '../i18n/components/LanguageSelector'
+import DecorativeCanvas from '../components/ui/DecorativeCanvas'
 
 export default function AppLayout() {
   const { t } = useTranslation()
@@ -92,10 +93,11 @@ export default function AppLayout() {
 
   return (
     <div
-      className={`min-h-screen bg-[#f4f6f9] lg:grid ${
+      className={`flex min-h-screen bg-[#f4f6f9] lg:grid ${
         sidebarCollapsed ? 'lg:grid-cols-[72px_1fr]' : 'lg:grid-cols-[240px_1fr]'
       }`}
     >
+      <DecorativeCanvas />
       {mobileOpen && (
         <button
           aria-label="Close navigation"
@@ -107,7 +109,7 @@ export default function AppLayout() {
       <aside
         className={`fixed inset-y-0 left-0 z-50 ${
           sidebarCollapsed ? 'w-[72px]' : 'w-[240px]'
-        } -translate-x-full bg-[#14283F] text-white transition-all duration-300 lg:static lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : ''}`}
+        } -translate-x-full bg-[#14283F] text-white transition-all duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : ''}`}
       >
         <div className="flex h-16 items-center gap-3 border-b border-white/10 px-3">
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/10">
@@ -130,7 +132,7 @@ export default function AppLayout() {
             {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
         </div>
-        <nav className="custom-scrollbar overflow-y-auto p-3" style={{ maxHeight: 'calc(100vh - 64px)' }}>
+        <nav className="custom-scrollbar overflow-y-auto overscroll-contain p-3" style={{ maxHeight: 'calc(100dvh - 64px)', WebkitOverflowScrolling: 'touch' }}>
           {standaloneLinks.map((link) => (
             <NavLink
               key={link.to}
@@ -211,8 +213,8 @@ export default function AppLayout() {
         </nav>
       </aside>
 
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-[#0f2033] bg-[#14283F] px-5 text-white shadow-[0_8px_24px_rgba(20,40,63,.18)] sm:px-8">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-[#0f2033] bg-[#14283F] px-3 text-white shadow-[0_8px_24px_rgba(20,40,63,.18)] sm:h-[72px] sm:px-8">
           <div className="flex items-center gap-2">
             <button
               aria-label="Open navigation"
@@ -271,15 +273,15 @@ export default function AppLayout() {
             </button>
           </div>
         </header>
-        <main className="min-h-[calc(100vh-72px)] p-4 sm:p-6">
+        <main className="flex-1 p-3 sm:p-6">
           <div className="mx-auto max-w-[1600px]">
             <Outlet />
           </div>
         </main>
-        <footer className="border-t border-[#0f2033] bg-[#14283F] px-5 py-3 text-blue-100 sm:px-8">
-          <div className="mx-auto flex max-w-[1600px] flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
-            <span>{t('footer.copyright')}</span>
-            <span>
+        <footer className="shrink-0 border-t border-[#0f2033] bg-[#14283F] px-4 py-3 text-center text-blue-100 sm:px-8 sm:text-left">
+          <div className="mx-auto flex max-w-[1600px] flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <span className="break-words">{t('footer.copyright')}</span>
+            <span className="break-words sm:text-right">
               {user.role === 'SUPER_ADMIN'
                 ? t('footer.platform')
                 : `${activeCompany?.name || 'NEXORA'} · ${activeCompany?.businessType || 'Business workspace'}`}
