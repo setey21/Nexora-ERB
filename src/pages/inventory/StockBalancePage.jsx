@@ -3,6 +3,7 @@ import { PackageCheck, Search } from 'lucide-react'
 import { useCompany } from '../../context/CompanyContext'
 import { inventoryService } from '../../services/inventory/inventoryService'
 import PageHeader from '../../components/ui/PageHeader'
+import { formatLocaleCurrency, formatLocaleNumber } from '../../i18n/formatters'
 import Input from '../../components/ui/Input'
 import Table from '../../components/ui/Table'
 import EmptyState from '../../components/ui/EmptyState'
@@ -11,8 +12,8 @@ export default function StockBalancePage() {
   const { activeCompany } = useCompany()
   const [search, setSearch] = useState('')
   const summary = useMemo(
-    () => inventoryService.getSummary(activeCompany?.id),
-    [activeCompany?.id],
+    () => inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || []),
+    [activeCompany?.id, activeCompany?.warehouses],
   )
 
   const balances = summary.balances.filter((item) =>
@@ -36,12 +37,12 @@ export default function StockBalancePage() {
     {
       key: 'quantity',
       label: 'Available',
-      render: (value) => <strong className="text-slate-900">{Number(value).toLocaleString()}</strong>,
+      render: (value) => <strong className="text-slate-900">{formatLocaleNumber(value)}</strong>,
     },
     {
       key: 'minimum',
       label: 'Minimum',
-      render: (value) => Number(value).toLocaleString(),
+      render: (value) => formatLocaleNumber(value),
     },
     {
       key: 'status',
@@ -68,8 +69,8 @@ export default function StockBalancePage() {
       />
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         {[
-          ['Total stock', `${summary.stockUnits.toLocaleString()} units`],
-          ['Stock value', `${summary.stockValue.toLocaleString()} ETB`],
+          ['Total stock', `${formatLocaleNumber(summary.stockUnits)} units`],
+          ['Stock value', formatLocaleCurrency(summary.stockValue)],
           ['Low stock', String(summary.lowStock)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

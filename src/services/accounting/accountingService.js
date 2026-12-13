@@ -1,11 +1,11 @@
 import { coreDataService } from '../core/coreDataService'
 import { inventoryService } from '../inventory/inventoryService'
 
-export function getAccountingSummary(businessId) {
+export function getAccountingSummary(businessId, warehouses = []) {
   const entries = coreDataService.list(businessId, 'accounting')
   const sales = coreDataService.list(businessId, 'sales')
   const procurement = coreDataService.list(businessId, 'procurement')
-  const inventory = inventoryService.getSummary(businessId)
+  const inventory = inventoryService.getSummary(businessId, warehouses)
   const posted = entries.filter((item) => item.status === 'Posted')
   const pending = entries.filter((item) => item.status === 'Draft' || item.status === 'Approved')
 
@@ -40,8 +40,8 @@ export function getAccountingSummary(businessId) {
   }
 }
 
-export function getTrialBalance(businessId) {
-  const summary = getAccountingSummary(businessId)
+export function getTrialBalance(businessId, warehouses = []) {
+  const summary = getAccountingSummary(businessId, warehouses)
   const totals = [
     { account: 'Cash and bank', debit: Math.max(summary.cashAndBanks, 0), credit: 0 },
     { account: 'Accounts receivable', debit: summary.receivables, credit: 0 },

@@ -11,6 +11,8 @@ import Modal from '../components/ui/Modal'
 import Notification from '../components/ui/Notification'
 import Table from '../components/ui/Table'
 import { recordCompanyAudit } from '../services/company/companyAdminService'
+import { inventoryService } from '../services/inventory/inventoryService'
+import { translateUi } from '../i18n/uiText'
 
 const moduleConfig = {
   branches: {
@@ -51,9 +53,9 @@ const moduleConfig = {
 }
 
 function labelize(value) {
-  return value
+  return translateUi(value
     .replace(/([A-Z])/g, ' $1')
-    .replace(/^./, (letter) => letter.toUpperCase())
+    .replace(/^./, (letter) => letter.toUpperCase()))
 }
 
 export default function EnterprisePage() {
@@ -61,16 +63,25 @@ export default function EnterprisePage() {
   const moduleName = location.pathname.split('/')[2]
   const config = moduleConfig[moduleName] || moduleConfig.branches
   const { user } = useAuth()
-  const { activeCompany } = useCompany()
-  const { records, create, update } = useCoreData(config.entity)
+  const { activeCompany, updateCompany } = useCompany()
+  const { records: storedRecords, create, update, remove } = useCoreData(config.entity)
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [draft, setDraft] = useState({})
+  const [editingId, setEditingId] = useState(null)
   const isReadOnly = moduleName === 'audit'
+  const isCompanyLocation = moduleName === 'branches' || moduleName === 'warehouses'
+  const isManageable = isCompanyLocation || moduleName === 'departments'
+  const companyRecords = isCompanyLocation ? activeCompany?.[config.entity] || [] : []
+  const records = isCompanyLocation
+    ? [...new Map([...companyRecords, ...storedRecords].map((record) => [record.id, record])).values()]
+    : storedRecords
   const canManage =
     user.role === 'COMPANY_ADMIN' ||
     user.role === 'SUPER_ADMIN' ||
-    (user.permissions?.['Branch Management'] || []).includes('Manage')
+    (isCompanyLocation
+      ? (user.permissions?.['Branch Management'] || []).includes('Manage')
+      : (user.permissions?.['Human Resources'] || []).includes('Manage'))
 
   const columns = config.fields.map((field) => ({
     key: field,
@@ -107,21 +118,108 @@ export default function EnterprisePage() {
     })
   }
 
-  function submit(event) {
+  if (isManageable) {
+    columns.push({
+      key: 'actions',
+      label: 'Actions',
+      render: (_, row) => (
+        <div className="flex flex-wrap gap-2">
+          {canManage && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setEditingId(row.id)
+                setDraft(row)
+                setOpen(true)
+              }}
+            >
+              Edit
+            </Button>
+          )}
+          {canManage && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                const status = row.status === 'Inactive' ? 'Active' : 'Inactive'
+                update(row.id, { status })
+                if (isCompanyLocation) {
+                  updateCompany(activeCompany.id, {
+                    [config.entity]: companyRecords.map((item) =>
+                      item.id === row.id ? { ...item, status } : item,
+                    ),
+                  })
+                }
+                setNotice(row.status === 'Inactive' ? 'Location activated.' : 'Location archived.')
+              }}
+            >
+              {row.status === 'Inactive' ? 'Activate' : 'Archive'}
+            </Button>
+          )}
+          {canManage && (
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={async () => {
+                if (!window.confirm(`Delete ${row.name}?`)) return
+                try {
+                  if (moduleName === 'warehouses') {
+                    inventoryService.deleteWarehouse(activeCompany.id, row.id)
+                  }
+                  if (storedRecords.some((item) => item.id === row.id)) remove(row.id)
+                  if (isCompanyLocation) {
+                    await updateCompany(activeCompany.id, {
+                      [config.entity]: companyRecords.filter((item) => item.id !== row.id),
+                    })
+                  }
+                  setNotice(`${config.title.replace(/s$/, '')} deleted.`)
+                } catch (error) {
+                  setNotice(error.message)
+                }
+              }}
+            >
+              Delete
+            </Button>
+          )}
+        </div>
+      ),
+    })
+  }
+
+  async function updateCompanyLocation(record, isNew = false) {
+    if (!isCompanyLocation) return
+    const current = companyRecords
+    const next = isNew
+      ? [...current.filter((item) => item.id !== record.id), record]
+      : current.some((item) => item.id === record.id)
+        ? current.map((item) => (item.id === record.id ? { ...item, ...record } : item))
+        : [...current, record]
+    await updateCompany(activeCompany.id, { [config.entity]: next })
+  }
+
+  async function submit(event) {
     event.preventDefault()
     try {
-      create({
+      const values = {
         ...draft,
         name: draft.name || draft.title,
         status: draft.status || 'Active',
-      })
+      }
+      const record = editingId
+        ? storedRecords.some((item) => item.id === editingId)
+          ? update(editingId, values)
+          : { ...values, id: editingId, businessId: activeCompany.id }
+        : create(values)
+      await updateCompanyLocation(record, !editingId)
       setDraft({})
+      setEditingId(null)
       setOpen(false)
-      setNotice(`${config.title} record created for ${activeCompany?.name}.`)
+      setNotice(`${config.title} record ${editingId ? 'updated' : 'created'} for ${activeCompany?.name}.`)
       recordCompanyAudit(
         activeCompany.id,
         user.name,
-        `Created ${config.title.toLowerCase().replace(/s$/, '')}`,
+        `${editingId ? 'Updated' : 'Created'} ${config.title.toLowerCase().replace(/s$/, '')}`,
         moduleName,
         draft.code || draft.name || draft.title || 'new-record',
         draft,
@@ -158,7 +256,7 @@ export default function EnterprisePage() {
           emptyMessage={`No ${config.title.toLowerCase()} records exist for this company.`}
         />
       </section>
-      <Modal open={open} title={`Add ${config.title.replace(/s$/, '').toLowerCase()}`} onClose={() => setOpen(false)}>
+      <Modal open={open} title={`${editingId ? 'Edit' : 'Add'} ${config.title.replace(/s$/, '').toLowerCase()}`} onClose={() => { setOpen(false); setEditingId(null); setDraft({}) }}>
         <form className="space-y-4" onSubmit={submit}>
           <div className="grid gap-4 sm:grid-cols-2">
             {config.fields
@@ -176,9 +274,9 @@ export default function EnterprisePage() {
                 />
               ))}
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit">Save record</Button>
+          <Button type="submit">{editingId ? 'Save changes' : 'Save record'}</Button>
           </div>
         </form>
       </Modal>

@@ -58,35 +58,60 @@ export const COMPANY_MOCK_DATA = [
   },
 ]
 
-// In-memory mock store mirrors a replaceable data adapter during frontend work.
-let companies = COMPANY_MOCK_DATA.map((company) => ({
-  ...company,
-  branches: [...company.branches],
-  warehouses: [...company.warehouses],
-  enabledModules: [...company.enabledModules],
-}))
+const COMPANY_STORE_KEY = 'nexora.companies.v1'
+
+function cloneCompanies(records) {
+  return records.map((company) => ({
+    ...company,
+    branches: [...(company.branches || [])],
+    warehouses: [...(company.warehouses || [])],
+    enabledModules: [...(company.enabledModules || [])],
+  }))
+}
+
+function readCompanies() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(COMPANY_STORE_KEY))
+    return Array.isArray(stored) ? cloneCompanies(stored) : cloneCompanies(COMPANY_MOCK_DATA)
+  } catch {
+    return cloneCompanies(COMPANY_MOCK_DATA)
+  }
+}
+
+function writeCompanies(records) {
+  companies = records
+  try {
+    localStorage.setItem(COMPANY_STORE_KEY, JSON.stringify(records))
+  } catch {
+    // Keep the in-memory adapter usable when browser storage is unavailable.
+  }
+  return companies
+}
+
+let companies = readCompanies()
 
 export const companyService = {
   async listCompanies() {
-    return companies.map((company) => ({ ...company }))
+    return cloneCompanies(companies)
   },
   async getCompany(companyId) {
-    return companies.find((company) => company.id === companyId) || null
+    const company = companies.find((item) => item.id === companyId)
+    return company ? cloneCompanies([company])[0] : null
   },
   async createCompany(company) {
     const created = {
       ...company,
-      id: `company-${Date.now()}`,
+      id: `company-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`}`,
       status: company.status || 'Active',
     }
-    companies = [...companies, created]
+    writeCompanies([...companies, created])
     return created
   },
   async updateCompany(companyId, updates) {
     const company = companies.find((item) => item.id === companyId)
     if (!company) return null
     const updated = { ...company, ...updates }
-    companies = companies.map((item) => item.id === companyId ? updated : item)
+    writeCompanies(companies.map((item) => item.id === companyId ? updated : item))
     return updated
   },
   async setCompanyStatus(companyId, status) {

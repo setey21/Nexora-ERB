@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import i18n, { changeLanguage } from '../i18n/index'
 import { useTranslation } from 'react-i18next'
 import PageHeader from '../components/ui/PageHeader'
@@ -7,6 +7,7 @@ import Input from '../components/ui/Input'
 import Button from '../components/ui/Button'
 import Notification from '../components/ui/Notification'
 import { useAuth } from '../context/AuthContext'
+import LocalizedOption from '../components/ui/LocalizedOption'
 
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -42,10 +43,10 @@ export default function SettingsPage() {
               value={language}
               onChange={(event) => setLanguage(event.target.value)}
             >
-              <option value="en">{t('languages.en')}</option>
-              <option value="am">{t('languages.am')}</option>
-              <option value="om">{t('languages.om')}</option>
-              <option value="ti">{t('languages.ti')}</option>
+              <LocalizedOption value="en">{t('languages.en')}</LocalizedOption>
+              <LocalizedOption value="am">{t('languages.am')}</LocalizedOption>
+              <LocalizedOption value="om">{t('languages.om')}</LocalizedOption>
+              <LocalizedOption value="ti">{t('languages.ti')}</LocalizedOption>
             </select>
           </label>
           <Input

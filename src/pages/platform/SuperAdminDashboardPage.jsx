@@ -13,6 +13,8 @@ import { useCompany } from '../../context/CompanyContext'
 import { platformAdminService } from '../../services/platform/platformAdminService'
 import PageHeader from '../../components/ui/PageHeader'
 import { Card, CardHeader } from '../../components/ui/Card'
+import { translateUi } from '../../i18n/uiText'
+import { formatLocaleDate } from '../../i18n/formatters'
 
 export default function SuperAdminDashboardPage() {
   const { companies } = useCompany()
@@ -64,7 +66,7 @@ export default function SuperAdminDashboardPage() {
             >
               <Icon size={18} />
             </span>
-            <p className="mt-4 text-sm text-slate-500">{label}</p>
+            <p className="mt-4 text-sm text-slate-500">{translateUi(label)}</p>
             <strong className="mt-1 block text-2xl text-slate-950">{value}</strong>
           </Card>
         ))}
@@ -94,7 +96,7 @@ export default function SuperAdminDashboardPage() {
                 <strong className="block text-sm text-slate-900">{item.action}</strong>
                 <span className="mt-1 block text-xs text-slate-500">{item.target}</span>
                 <span className="mt-2 block text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                  {item.result} · {new Date(item.date).toLocaleString()}
+                  {item.result} · {formatLocaleDate(item.date, { dateStyle: 'medium', timeStyle: 'short' })}
                 </span>
               </div>
             ))}

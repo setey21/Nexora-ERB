@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Keyboard, LockKeyhole } from 'lucide-react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -6,6 +6,8 @@ import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Notification from '../components/ui/Notification'
 import { useTranslation } from 'react-i18next'
+import LocalizedText from '../components/ui/LocalizedText'
+import { translateUi } from '../i18n/uiText'
 import LanguageSelector from '../i18n/components/LanguageSelector'
 
 export default function LoginPage() {
@@ -20,6 +22,15 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [keyboardTarget, setKeyboardTarget] = useState('email')
+
+  useEffect(() => {
+    document.documentElement.classList.add('login-screen-open')
+    document.body.classList.add('login-screen-open')
+    return () => {
+      document.documentElement.classList.remove('login-screen-open')
+      document.body.classList.remove('login-screen-open')
+    }
+  }, [])
 
   function appendKeyboardCharacter(character) {
     if (keyboardTarget === 'password') {
@@ -54,7 +65,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login-page relative grid min-h-[100dvh] overflow-hidden bg-[#173b73] lg:grid-cols-[67%_33%]">
+    <main className="login-page relative grid h-[100dvh] min-h-0 overflow-hidden bg-[#173b73] lg:grid-cols-[67%_33%]">
       <section className="relative hidden overflow-hidden px-12 text-white lg:flex lg:flex-col xl:px-24">
         <div
           aria-hidden="true"
@@ -72,21 +83,21 @@ export default function LoginPage() {
           <div className="ml-4">
             <strong className="block text-[64px] leading-none tracking-[0.11em]">NEXORA</strong>
             <p className="mt-5 text-[13px] font-bold tracking-[0.22em] text-slate-200">
-              SMART BUSINESS &amp; INVENTORY MANAGEMENT
+              <LocalizedText>SMART BUSINESS &amp; INVENTORY MANAGEMENT</LocalizedText>
             </p>
           </div>
         </div>
 
         <div className="relative my-auto border-l-4 border-[#b7f52a] pl-8">
           <p className="text-[13px] font-black uppercase tracking-[0.22em] text-[#b7f52a]">
-            Welcome to
+            <LocalizedText>Welcome to</LocalizedText>
           </p>
           <h1 className="mt-3 text-[54px] font-bold leading-none">Erkab Store</h1>
           <p className="mt-4 text-[23px] text-slate-100">Main Branch</p>
         </div>
 
         <p className="relative mb-12 text-[18px] text-slate-300">
-          Smarter operations. Clearer decisions.
+          <LocalizedText>Smarter operations. Clearer decisions.</LocalizedText>
         </p>
       </section>
 
@@ -138,7 +149,7 @@ export default function LoginPage() {
                 required
               />
               <button
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={translateUi(showPassword ? 'Hide password' : 'Show password')}
                 className="absolute right-3 top-[2px] h-10 rounded-lg px-3 text-[15px] font-bold text-slate-700"
                 onClick={() => setShowPassword((value) => !value)}
                 type="button"
@@ -159,10 +170,10 @@ export default function LoginPage() {
       </section>
 
       <div className="pointer-events-none absolute bottom-12 left-1/2 hidden -translate-x-1/2 text-center text-[14px] text-slate-300 lg:block">
-        Copyright © 2026 NEXORA System. All rights reserved.
+        <LocalizedText>Copyright © 2026 NEXORA System. All rights reserved.</LocalizedText>
       </div>
       <button
-        aria-label="Open on-screen keyboard"
+        aria-label={translateUi('Open on-screen keyboard')}
         className="absolute bottom-6 right-6 grid h-16 w-16 place-items-center rounded-[20px] bg-[#b7f52a] text-[#173b73] shadow-lg"
         onClick={() => setKeyboardOpen((open) => !open)}
         type="button"
@@ -170,10 +181,10 @@ export default function LoginPage() {
         <Keyboard size={26} />
       </button>
       {keyboardOpen && (
-        <div className="absolute bottom-24 right-6 z-20 w-[330px] rounded-2xl border border-slate-300 bg-white p-3 shadow-2xl">
+        <div className="absolute bottom-24 left-4 right-4 z-20 mx-auto w-auto max-w-[330px] rounded-2xl border border-slate-300 bg-white p-3 shadow-2xl">
           <div className="mb-2 flex justify-end">
             <button
-              aria-label="Close on-screen keyboard"
+              aria-label={translateUi('Close on-screen keyboard')}
               className="rounded-lg px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100"
               onClick={() => setKeyboardOpen(false)}
               type="button"
@@ -211,7 +222,7 @@ export default function LoginPage() {
               onClick={() => appendKeyboardCharacter(' ')}
               type="button"
             >
-              Space
+              <LocalizedText>Space</LocalizedText>
             </button>
             <button
               className="h-9 w-20 rounded-md bg-red-50 text-sm font-bold text-red-700 hover:bg-red-100"

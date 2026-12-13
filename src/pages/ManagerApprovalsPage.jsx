@@ -14,6 +14,8 @@ import Button from '../components/ui/Button'
 import Modal from '../components/ui/Modal'
 import Notification from '../components/ui/Notification'
 import { Card, CardHeader } from '../components/ui/Card'
+import LocalizedText from '../components/ui/LocalizedText'
+import { formatLocaleCurrency, formatLocaleDate, formatLocaleNumber } from '../i18n/formatters'
 
 export default function ManagerApprovalsPage() {
   const { user } = useAuth()
@@ -44,8 +46,8 @@ export default function ManagerApprovalsPage() {
     { key: 'reference', label: 'Reference' },
     { key: 'requestedBy', label: 'Requested by' },
     { key: 'scope', label: 'Scope' },
-    { key: 'quantity', label: 'Quantity', render: (value) => Number(value || 0).toLocaleString() },
-    { key: 'amount', label: 'Amount', render: (value) => `${Number(value || 0).toLocaleString()} ETB` },
+    { key: 'quantity', label: 'Quantity', render: (value) => formatLocaleNumber(value || 0) },
+    { key: 'amount', label: 'Amount', render: (value) => formatLocaleCurrency(value || 0) },
     { key: 'status', label: 'Status' },
   ]
 
@@ -111,7 +113,7 @@ export default function ManagerApprovalsPage() {
         <CardHeader title="Approval history" description="Audited approval and rejection decisions" />
         <Table
           columns={[
-            { key: 'timestamp', label: 'Timestamp', render: (value) => new Date(value).toLocaleString() },
+            { key: 'timestamp', label: 'Timestamp', render: (value) => formatLocaleDate(value, { dateStyle: 'medium', timeStyle: 'short' }) },
             { key: 'actorName', label: 'Actor' },
             { key: 'actorRole', label: 'Role' },
             { key: 'reference', label: 'Reference' },
@@ -150,7 +152,7 @@ export default function ManagerApprovalsPage() {
               </button>
             </div>
             <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">Decision comment</span>
+              <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Decision comment</LocalizedText></span>
               <textarea
                 className="min-h-24 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#173c72]"
                 value={comment}
@@ -158,7 +160,7 @@ export default function ManagerApprovalsPage() {
                 placeholder="Explain the approval or rejection"
               />
             </label>
-            <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
               <Button variant="secondary" onClick={() => setSelected(null)}>Cancel</Button>
               <Button type="submit">{decision === 'approve' ? 'Approve transaction' : 'Reject transaction'}</Button>
             </div>

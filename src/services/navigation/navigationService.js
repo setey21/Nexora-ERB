@@ -24,7 +24,7 @@ export const NAVIGATION_BY_FUNCTION = {
     { to: '/app/sales/sales-return', label: 'Sales Return', permission: 'View', group: 'Sales' },
   ],
   'Customer Management': [
-    { to: '/app/customers', label: 'Customers', permission: 'View' },
+    { to: '/app/customers', label: 'Customers', permission: 'View', group: 'Business Libraries', section: 'Business Entities' },
   ],
   Inventory: [
     { to: '/app/inventory', label: 'Stock balance', permission: 'View', group: 'Inventory' },
@@ -73,17 +73,19 @@ export const NAVIGATION_BY_FUNCTION = {
     { to: '/app/reports', label: 'Reports', permission: 'View' },
   ],
   'Human Resources': [
-    { to: '/app/users', label: 'Employees', permission: 'View' },
+    { to: '/app/users', label: 'Employees', permission: 'View', group: 'Business Libraries', section: 'Business Entities' },
     { to: '/app/departments', label: 'Departments', permission: 'View' },
   ],
   'Product Management': [
-    { to: '/app/products', label: 'Products', permission: 'View' },
+    { to: '/app/items', label: 'Item', permission: 'View', group: 'Business Libraries', section: 'Trade Elements' },
+    { to: '/app/products', label: 'Product', permission: 'View', group: 'Business Libraries', section: 'Trade Elements' },
+    { to: '/app/services', label: 'Service', permission: 'View', group: 'Business Libraries', section: 'Trade Elements' },
   ],
   Procurement: [
     { to: '/app/procurement', label: 'Purchase orders', permission: 'View' },
   ],
   'Supplier Management': [
-    { to: '/app/suppliers', label: 'Suppliers', permission: 'View' },
+    { to: '/app/suppliers', label: 'Suppliers', permission: 'View', group: 'Business Libraries', section: 'Business Entities' },
   ],
   'Branch Management': [
     { to: '/app/branches', label: 'Branches', permission: 'View' },
@@ -105,6 +107,33 @@ const MODULE_BY_FUNCTION = {
   'Human Resources': 'employees',
 }
 
+function orderNavigation(links) {
+  const unique = new Map()
+  for (const link of links) {
+    const current = unique.get(link.to)
+    const isPreferredPurchaseLink = link.to === '/app/procurement' && link.group === 'Inventory'
+    const currentIsPreferredPurchaseLink = current?.to === '/app/procurement' && current.group === 'Inventory'
+    if (!current || (isPreferredPurchaseLink && !currentIsPreferredPurchaseLink)) unique.set(link.to, link)
+  }
+
+  const rank = (link) => {
+    if (link.to === '/app/dashboard') return 0
+    if (link.group === 'Business Libraries') return 10
+    if (link.group === 'Sales') return 20
+    if (link.group === 'Inventory') return 30
+    if (link.to === '/app/reports') return 80
+    if (link.to === '/app/manager/approvals') return 90
+    if (link.to === '/app/profile') return 100
+    return 40
+  }
+  const sectionRank = (link) => link.section === 'Trade Elements' ? 0 : link.section === 'Business Entities' ? 1 : 0
+  const libraryRank = { Item: 0, Product: 1, Service: 2, Employees: 0, Customers: 1, Suppliers: 2 }
+  return [...unique.values()].sort((a, b) =>
+    rank(a) - rank(b) || sectionRank(a) - sectionRank(b) ||
+      (libraryRank[a.label] ?? 0) - (libraryRank[b.label] ?? 0),
+  )
+}
+
 export function buildNavigation(user, activeCompany) {
   if (!user) return []
   if (user.role === 'SUPER_ADMIN') {
@@ -123,12 +152,19 @@ export function buildNavigation(user, activeCompany) {
     ]
   }
   if (user.role === 'COMPANY_ADMIN') {
-    return [
+    const enabled = activeCompany?.enabledModules || []
+    const libraryLinks = [
+      ...(enabled.includes('products') ? [{ to: '/app/items', label: 'Item', permission: 'View', group: 'Business Libraries', section: 'Trade Elements', icon: Package }] : []),
+      ...(enabled.includes('products') ? [{ to: '/app/products', label: 'Product', permission: 'View', group: 'Business Libraries', section: 'Trade Elements', icon: Package }] : []),
+      ...(enabled.includes('products') ? [{ to: '/app/services', label: 'Service', permission: 'View', group: 'Business Libraries', section: 'Trade Elements', icon: ReceiptText }] : []),
+      ...(enabled.includes('customers') ? [{ to: '/app/customers', label: 'Customers', permission: 'View', group: 'Business Libraries', section: 'Business Entities', icon: Users }] : []),
+      ...(enabled.includes('suppliers') ? [{ to: '/app/suppliers', label: 'Suppliers', permission: 'View', group: 'Business Libraries', section: 'Business Entities', icon: Building2 }] : []),
+      ...(enabled.includes('employees') ? [{ to: '/app/users', label: 'Employees', permission: 'View', group: 'Business Libraries', section: 'Business Entities', icon: Users }] : []),
+    ]
+    return orderNavigation([
       { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/app/company-profile', label: 'Company profile', icon: Building2 },
-      ...(activeCompany?.enabledModules?.includes('employees')
-        ? [{ to: '/app/users', label: 'Employees', icon: Users }]
-        : []),
+      ...libraryLinks,
       { to: '/app/departments', label: 'Departments', icon: Users },
       { to: '/app/branches', label: 'Branches', icon: Building2 },
       { to: '/app/warehouses', label: 'Warehouses', icon: Warehouse },
@@ -137,22 +173,19 @@ export function buildNavigation(user, activeCompany) {
       ...(activeCompany?.enabledModules?.includes('settings')
         ? [{ to: '/app/settings', label: 'Settings', icon: Settings }]
         : []),
-    ]
+    ])
   }
 
   if (user.role === 'MANAGER') {
-    const seen = new Set()
     const links = [{ to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard }]
     for (const functionName of user.functions || []) {
       for (const item of NAVIGATION_BY_FUNCTION[functionName] || []) {
         if (
-          seen.has(item.to) ||
           !activeCompany?.enabledModules?.includes(MODULE_BY_FUNCTION[functionName]) ||
           !(user.permissions?.[functionName] || []).includes(item.permission)
         ) {
           continue
         }
-        seen.add(item.to)
         links.push({
           ...item,
           icon:
@@ -170,21 +203,18 @@ export function buildNavigation(user, activeCompany) {
     }
     links.push({ to: '/app/manager/approvals', label: 'Approval Inbox', icon: ShieldCheck })
     links.push({ to: '/app/profile', label: 'My Profile', icon: UserCircle })
-    return links
+    return orderNavigation(links)
   }
 
-  const seen = new Set()
   const links = [{ to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard }]
   for (const functionName of user.functions || []) {
     for (const item of NAVIGATION_BY_FUNCTION[functionName] || []) {
       if (
-        seen.has(item.to) ||
         !activeCompany?.enabledModules?.includes(MODULE_BY_FUNCTION[functionName]) ||
         !(user.permissions?.[functionName] || []).includes(item.permission)
       ) {
         continue
       }
-      seen.add(item.to)
       const icon =
         functionName === 'Sales'
           ? ShoppingCart
@@ -203,5 +233,5 @@ export function buildNavigation(user, activeCompany) {
     }
   }
   links.push({ to: '/app/profile', label: 'My Profile', icon: UserCircle })
-  return links
+  return orderNavigation(links)
 }

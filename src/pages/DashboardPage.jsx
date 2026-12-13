@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { translateUi } from '../i18n/uiText'
+import { formatLocaleCurrency, formatLocaleDate, formatLocaleNumber } from '../i18n/formatters'
 import {
   Building2,
   Package,
@@ -53,8 +55,8 @@ export default function DashboardPage() {
   const [companyNotifications, setCompanyNotifications] = useState([])
   const [companyAudit, setCompanyAudit] = useState([])
   const liveInventory = useMemo(
-    () => inventoryService.getSummary(activeCompany?.id),
-    [activeCompany?.id],
+    () => inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || []),
+    [activeCompany?.id, activeCompany?.warehouses],
   )
   const liveSales = useMemo(
     () =>
@@ -155,7 +157,7 @@ export default function DashboardPage() {
       return [
         { label: 'Pending approvals', value: String(pendingApprovals), icon: ReceiptText, tone: 'lime' },
         { label: 'Assigned scope', value: user.scope || 'Company', icon: Building2, tone: 'blue' },
-        { label: 'Approval limit', value: `${Number(user.apapprovalLimit || user.approvalLimit || 0).toLocaleString()} ETB`, icon: Calculator, tone: 'amber' },
+        { label: 'Approval limit', value: formatLocaleCurrency(user.apapprovalLimit || user.approvalLimit || 0), icon: Calculator, tone: 'amber' },
         { label: 'Assigned functions', value: String(user.functions?.length || 0), icon: ShieldCheck, tone: 'blue' },
       ]
     }
@@ -166,15 +168,15 @@ export default function DashboardPage() {
         .filter((item) => item.status === 'Completed')
         .reduce((sum, item) => sum + Number(item.total || 0), 0)
       functionCards.push(
-        { label: 'Completed sales', value: `${completedSales.toLocaleString()} ETB`, icon: ShoppingCart, tone: 'lime' },
+        { label: 'Completed sales', value: formatLocaleCurrency(completedSales), icon: ShoppingCart, tone: 'lime' },
         { label: 'Sales transactions', value: String(liveSales.length), icon: ShoppingCart, tone: 'blue' },
         { label: 'Returned sales', value: String(liveSales.filter((item) => item.status === 'Returned').length), icon: ReceiptText, tone: 'amber' },
       )
     }
     if (user.functions?.includes('Inventory') && dashboardData.inventory) {
       functionCards.push(
-        { label: 'Stock balance', value: `${employeeSummary.stockBalance?.toLocaleString() || '0'} units`, icon: Package, tone: 'lime' },
-        { label: 'Stock value', value: `${employeeSummary.stockValue?.toLocaleString() || '0'} ETB`, icon: Calculator, tone: 'blue' },
+        { label: 'Stock balance', value: `${formatLocaleNumber(employeeSummary.stockBalance || 0)} units`, icon: Package, tone: 'lime' },
+        { label: 'Stock value', value: formatLocaleCurrency(employeeSummary.stockValue || 0), icon: Calculator, tone: 'blue' },
         { label: 'Low stock items', value: String(employeeSummary.lowStockItems || 0), icon: Warehouse, tone: 'amber' },
         { label: 'Pending store requests', value: String(employeeSummary.pendingStoreRequests || 0), icon: ReceiptText, tone: 'blue' },
       )
@@ -192,9 +194,8 @@ export default function DashboardPage() {
       if (functionCards.length < 4) {
         functionCards.push({
           label: 'Received goods',
-          value: `${liveProcurement
-            .reduce((sum, item) => sum + Number(item.receivedQuantity || 0), 0)
-            .toLocaleString()} units`,
+          value: `${formatLocaleNumber(liveProcurement
+            .reduce((sum, item) => sum + Number(item.receivedQuantity || 0), 0))} units`,
           icon: Package,
           tone: 'lime',
         })
@@ -212,8 +213,8 @@ export default function DashboardPage() {
       )
       functionCards.push(
         { label: 'Posted entries', value: String(postedEntries.length), icon: Calculator, tone: 'lime' },
-        { label: 'Receivables', value: `${receivables.toLocaleString()} ETB`, icon: CircleDollarSign, tone: 'blue' },
-        { label: 'Payables', value: `${payables.toLocaleString()} ETB`, icon: ReceiptText, tone: 'amber' },
+        { label: 'Receivables', value: formatLocaleCurrency(receivables), icon: CircleDollarSign, tone: 'blue' },
+        { label: 'Payables', value: formatLocaleCurrency(payables), icon: ReceiptText, tone: 'amber' },
       )
     }
     if (functionCards.length === 0) {
@@ -261,8 +262,8 @@ export default function DashboardPage() {
       />
       {user.role === 'EMPLOYEE' && employeeProfile && employeeBusiness && (
         <Card className="nexora-enter mb-5 p-5">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-4">
+          <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-4">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#b7f52a] text-xl font-black text-[#14283F]">
                 {employeeProfile.name
                   .split(' ')
@@ -271,25 +272,25 @@ export default function DashboardPage() {
                   .slice(0, 2)
                   .toUpperCase()}
               </span>
-              <div>
-                <strong className="block text-lg text-slate-950">{employeeProfile.name}</strong>
-                <p className="mt-0.5 text-sm font-semibold text-[#173c72]">
+              <div className="min-w-0">
+                <strong className="block break-words text-lg text-slate-950">{employeeProfile.name}</strong>
+                <p className="mt-0.5 break-words text-sm font-semibold text-[#173c72]">
                   {employeeProfile.role}
                 </p>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 break-words text-sm text-slate-500">
                   {employeeBusiness.name} · {employeeBusiness.businessType}
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:min-w-[260px]">
+            <div className="grid min-w-0 grid-cols-2 gap-3 sm:min-w-[260px]">
               <div className="rounded-lg bg-slate-50 px-3 py-2">
-                <span className="block text-xs text-slate-500">Branch</span>
+                <span className="block text-xs text-slate-500">{translateUi('Branch')}</span>
                 <strong className="mt-1 block text-sm text-slate-800">
                   {employeeProfile.branchName}
                 </strong>
               </div>
               <div className="rounded-lg bg-slate-50 px-3 py-2">
-                <span className="block text-xs text-slate-500">Warehouse</span>
+                <span className="block text-xs text-slate-500">{translateUi('Warehouse')}</span>
                 <strong className="mt-1 block text-sm text-slate-800">
                   {employeeProfile.warehouseNames[0] || 'Not assigned'}
                 </strong>
@@ -316,7 +317,7 @@ export default function DashboardPage() {
             >
               <Icon size={19} />
             </span>
-            <p className="mt-5 text-sm text-slate-500">{label}</p>
+            <p className="mt-5 text-sm text-slate-500">{translateUi(label)}</p>
             <strong className="mt-1 block text-2xl text-slate-950">{value}</strong>
           </Card>
         ))}
@@ -332,9 +333,9 @@ export default function DashboardPage() {
                 className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 transition hover:-translate-y-0.5 hover:border-[#173c72]/30 hover:shadow-md"
               >
                 <div>
-                  <strong className="block text-sm text-slate-900">Approval Inbox</strong>
+                  <strong className="block text-sm text-slate-900">{translateUi('Approval Inbox')}</strong>
                   <span className="mt-1 block text-xs text-slate-500">
-                    Review transactions within your scope and approval limit
+                    {translateUi('Review transactions within your scope and approval limit')}
                   </span>
                 </div>
                 <ArrowUpRight size={17} className="shrink-0 text-[#173c72]" />
@@ -353,7 +354,7 @@ export default function DashboardPage() {
                       {item.actor} · {item.recordType} {item.recordId}
                     </span>
                     <span className="mt-2 block text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                      {new Date(item.timestamp).toLocaleString()}
+                      {formatLocaleDate(item.timestamp, { dateStyle: 'medium', timeStyle: 'short' })}
                     </span>
                   </div>
                 ))
@@ -405,7 +406,7 @@ export default function DashboardPage() {
                   <CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" />
                   <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
                   <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
-                  <Tooltip formatter={(value) => [`${Number(value).toLocaleString()} ETB`, 'Sales']} />
+                  <Tooltip formatter={(value) => [formatLocaleCurrency(value), translateUi('Sales')]} />
                   <Area type="monotone" dataKey="amount" stroke="#173c72" strokeWidth={3} fill="url(#salesFill)" />
                 </AreaChart>
               </ResponsiveContainer>
@@ -456,13 +457,13 @@ export default function DashboardPage() {
                         {item.reference} · {item.warehouseName}
                       </span>
                       <span className="mt-1 block text-xs text-slate-400">
-                        {item.responsibleName} · {new Date(item.date).toLocaleString()}
+                        {item.responsibleName} · {formatLocaleDate(item.date, { dateStyle: 'medium', timeStyle: 'short' })}
                       </span>
                     </div>
                     <div className="text-right">
                       <strong className="block text-xs text-slate-700">
                         {item.type === 'Stock out' ? '-' : '+'}
-                        {item.quantity.toLocaleString()} units
+                        {formatLocaleNumber(item.quantity)} units
                       </strong>
                       <span className="mt-1 block text-[10px] font-bold uppercase text-emerald-700">
                         {item.status}
@@ -487,7 +488,7 @@ export default function DashboardPage() {
                     </div>
                     <span className="text-xs font-bold text-slate-700">
                       {item.type === 'Stock out' ? '-' : '+'}
-                      {Number(item.quantity).toLocaleString()} units
+                      {formatLocaleNumber(item.quantity)} units
                     </span>
                   </div>
                 ))}

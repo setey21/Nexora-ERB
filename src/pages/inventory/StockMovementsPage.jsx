@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, Plus } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCompany } from '../../context/CompanyContext'
@@ -9,6 +9,9 @@ import Modal from '../../components/ui/Modal'
 import Input from '../../components/ui/Input'
 import Notification from '../../components/ui/Notification'
 import Table from '../../components/ui/Table'
+import LocalizedOption from '../../components/ui/LocalizedOption'
+import LocalizedText from '../../components/ui/LocalizedText'
+import { formatLocaleDate, formatLocaleNumber } from '../../i18n/formatters'
 
 export default function StockMovementsPage() {
   const { user } = useAuth()
@@ -23,7 +26,7 @@ export default function StockMovementsPage() {
     reference: '',
   })
   const [summary, setSummary] = useState(() =>
-    inventoryService.getSummary(activeCompany?.id),
+    inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || []),
   )
   const canCreate =
     user.role === 'COMPANY_ADMIN' ||
@@ -32,11 +35,11 @@ export default function StockMovementsPage() {
 
   const columns = [
     { key: 'reference', label: 'Reference' },
-    { key: 'date', label: 'Date', render: (value) => new Date(value).toLocaleString() },
+    { key: 'date', label: 'Date', render: (value) => formatLocaleDate(value, { dateStyle: 'medium', timeStyle: 'short' }) },
     { key: 'type', label: 'Movement' },
     { key: 'productName', label: 'Product' },
     { key: 'warehouseName', label: 'Warehouse' },
-    { key: 'quantity', label: 'Quantity', render: (value) => Number(value).toLocaleString() },
+    { key: 'quantity', label: 'Quantity', render: (value) => formatLocaleNumber(value) },
     { key: 'status', label: 'Status' },
   ]
 
@@ -52,7 +55,7 @@ export default function StockMovementsPage() {
         quantity: '',
         reference: '',
       })
-      setSummary(inventoryService.getSummary(activeCompany?.id))
+      setSummary(inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || []))
       setOpen(false)
     } catch (error) {
       setNotice(error.message)
@@ -90,34 +93,34 @@ export default function StockMovementsPage() {
       >
         <form className="space-y-4" onSubmit={submit}>
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700">Movement type</span>
+            <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Movement type</LocalizedText></span>
             <select
               className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
               value={draft.type}
               onChange={(event) => setDraft((current) => ({ ...current, type: event.target.value }))}
             >
-              <option>Stock in</option>
-              <option>Stock out</option>
-              <option>Stock adjustment increase</option>
-              <option>Stock adjustment decrease</option>
+              <LocalizedOption>Stock in</LocalizedOption>
+              <LocalizedOption>Stock out</LocalizedOption>
+              <LocalizedOption>Stock adjustment increase</LocalizedOption>
+              <LocalizedOption>Stock adjustment decrease</LocalizedOption>
             </select>
           </label>
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700">Product</span>
+            <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Product</LocalizedText></span>
             <select
               className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
               value={draft.productId}
               onChange={(event) => setDraft((current) => ({ ...current, productId: event.target.value }))}
             >
               {summary.balances.map((item) => (
-                <option key={item.productId} value={item.productId}>
+                <LocalizedOption key={item.productId} value={item.productId} translate={false}>
                   {item.productName}
-                </option>
+                </LocalizedOption>
               ))}
             </select>
           </label>
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700">Warehouse</span>
+            <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Warehouse</LocalizedText></span>
             <select
               className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
               value={draft.warehouseId}
@@ -126,9 +129,9 @@ export default function StockMovementsPage() {
               {summary.balances
                 .filter((item) => item.productId === draft.productId)
                 .map((item) => (
-                  <option key={item.warehouseId} value={item.warehouseId}>
+                  <LocalizedOption key={item.warehouseId} value={item.warehouseId} translate={false}>
                     {item.warehouseName}
-                  </option>
+                  </LocalizedOption>
                 ))}
             </select>
           </label>
@@ -147,7 +150,7 @@ export default function StockMovementsPage() {
             value={draft.reference}
             onChange={(event) => setDraft((current) => ({ ...current, reference: event.target.value }))}
           />
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit">
               {draft.type === 'Stock out' ? <ArrowUpFromLine size={16} /> : <ArrowDownToLine size={16} />}

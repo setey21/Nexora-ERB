@@ -1,10 +1,12 @@
-import { Building2, Plus } from 'lucide-react'
+﻿import { Building2, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useCompany } from '../context/CompanyContext'
 import Button from '../components/ui/Button'
 import Modal from '../components/ui/Modal'
 import PageHeader from '../components/ui/PageHeader'
 import Table from '../components/ui/Table'
+import LocalizedOption from '../components/ui/LocalizedOption'
+import LocalizedText from '../components/ui/LocalizedText'
 import Input from '../components/ui/Input'
 import Notification from '../components/ui/Notification'
 import { platformAdminService } from '../services/platform/platformAdminService'
@@ -129,7 +131,7 @@ export default function CompaniesPage() {
             <Building2 size={18} />
           </span>
           <div>
-            <strong className="block text-sm text-slate-900">Company workspaces</strong>
+            <strong className="block text-sm text-slate-900"><LocalizedText>Company workspaces</LocalizedText></strong>
             <span className="text-xs text-slate-500">
               Active: {activeCompany?.name}
             </span>
@@ -153,17 +155,17 @@ export default function CompaniesPage() {
             required
           />
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700">Business type</span>
+            <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Business type</LocalizedText></span>
             <select
               className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
               value={businessType}
               onChange={(event) => setBusinessType(event.target.value)}
             >
-              <option>Electronics</option>
-              <option>Clothing and Fashion</option>
-              <option>Supermarket and Grocery</option>
-              <option>Service Business</option>
-              <option>Custom Business</option>
+              <LocalizedOption>Electronics</LocalizedOption>
+              <LocalizedOption>Clothing and Fashion</LocalizedOption>
+              <LocalizedOption>Supermarket and Grocery</LocalizedOption>
+              <LocalizedOption>Service Business</LocalizedOption>
+              <LocalizedOption>Custom Business</LocalizedOption>
             </select>
           </label>
           <Input
@@ -174,18 +176,18 @@ export default function CompaniesPage() {
             required
           />
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700">Subscription plan</span>
+            <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Subscription plan</LocalizedText></span>
             <select
               className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
               value={subscriptionPlan}
               onChange={(event) => setSubscriptionPlan(event.target.value)}
             >
-              <option>Starter</option>
-              <option>Professional</option>
-              <option>Enterprise</option>
+              <LocalizedOption>Starter</LocalizedOption>
+              <LocalizedOption>Professional</LocalizedOption>
+              <LocalizedOption>Enterprise</LocalizedOption>
             </select>
           </label>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit">Create company</Button>
           </div>

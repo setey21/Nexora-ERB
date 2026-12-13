@@ -4,17 +4,18 @@ import { inventoryService } from '../../services/inventory/inventoryService'
 import PageHeader from '../../components/ui/PageHeader'
 import Table from '../../components/ui/Table'
 import EmptyState from '../../components/ui/EmptyState'
+import { formatLocaleDate, formatLocaleNumber } from '../../i18n/formatters'
 
 export default function StockLedgerPage() {
   const { activeCompany } = useCompany()
   const summary = useMemo(
-    () => inventoryService.getSummary(activeCompany?.id),
-    [activeCompany?.id],
+    () => inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || []),
+    [activeCompany?.id, activeCompany?.warehouses],
   )
 
   const columns = [
     { key: 'reference', label: 'Reference' },
-    { key: 'date', label: 'Date', render: (value) => new Date(value).toLocaleString() },
+    { key: 'date', label: 'Date', render: (value) => formatLocaleDate(value, { dateStyle: 'medium', timeStyle: 'short' }) },
     { key: 'type', label: 'Movement' },
     { key: 'productName', label: 'Product' },
     { key: 'warehouseName', label: 'Warehouse' },
@@ -24,7 +25,7 @@ export default function StockLedgerPage() {
       render: (value, row) => (
         <strong className={row.type === 'Stock out' ? 'text-red-700' : 'text-emerald-700'}>
           {row.type === 'Stock out' ? '-' : '+'}
-          {Number(value).toLocaleString()}
+          {formatLocaleNumber(value)}
         </strong>
       ),
     },

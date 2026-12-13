@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Plus, RotateCcw, ShoppingCart } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useCompany } from '../context/CompanyContext'
@@ -9,8 +9,11 @@ import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
 import Notification from '../components/ui/Notification'
+import LocalizedOption from '../components/ui/LocalizedOption'
 import Table from '../components/ui/Table'
 import { coreDataService } from '../services/core/coreDataService'
+import LocalizedText from '../components/ui/LocalizedText'
+import { formatLocaleCurrency } from '../i18n/formatters'
 
 const STATUS_TRANSITIONS = {
   Draft: 'Confirmed',
@@ -24,14 +27,18 @@ export default function SalesPage() {
   const { user } = useAuth()
   const { activeCompany } = useCompany()
   const { records: sales, create, update } = useCoreData('sales')
-  const inventory = inventoryService.getSummary(activeCompany?.id)
+  const inventory = inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || [])
+  const availableBalances = inventory.balances.filter(
+    (balance) => balance.status !== 'Inactive' && Number(balance.quantity) > 0,
+  )
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [draft, setDraft] = useState(() => ({
     invoiceNumber: '',
     customer: '',
     date: new Date().toISOString().slice(0, 10),
-    productId: inventory.balances[0]?.productId || '',
+    productId: availableBalances[0]?.productId || '',
+    warehouseId: availableBalances[0]?.warehouseId || '',
     quantity: 1,
     total: 0,
   }))
@@ -52,7 +59,7 @@ export default function SalesPage() {
     {
       key: 'total',
       label: 'Total',
-      render: (value) => `${Number(value || 0).toLocaleString()} ETB`,
+      render: (value) => formatLocaleCurrency(value || 0),
     },
     {
       key: 'status',
@@ -103,7 +110,9 @@ export default function SalesPage() {
   })
 
   function selectedProduct() {
-    return inventory.balances.find((item) => item.productId === draft.productId)
+    return availableBalances.find(
+      (item) => item.productId === draft.productId && item.warehouseId === draft.warehouseId,
+    )
   }
 
   function updateDraftQuantity(quantity) {
@@ -137,7 +146,8 @@ export default function SalesPage() {
         invoiceNumber: '',
         customer: '',
         date: new Date().toISOString().slice(0, 10),
-        productId: inventory.balances[0]?.productId || '',
+        productId: availableBalances[0]?.productId || '',
+        warehouseId: availableBalances[0]?.warehouseId || '',
         quantity: 1,
         total: 0,
       })
@@ -238,23 +248,29 @@ export default function SalesPage() {
             required
           />
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700">Product</span>
+            <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Product</LocalizedText></span>
             <select
               className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
-              value={draft.productId}
+              value={`${draft.productId}|${draft.warehouseId}`}
               onChange={(event) => {
-                const product = inventory.balances.find((item) => item.productId === event.target.value)
+                const [productId, warehouseId] = event.target.value.split('|')
+                const product = availableBalances.find(
+                  (item) => item.productId === productId && item.warehouseId === warehouseId,
+                )
                 setDraft((current) => ({
                   ...current,
-                  productId: event.target.value,
+                  productId,
+                  warehouseId,
                   total: product ? product.sellingPrice * current.quantity : 0,
                 }))
               }}
+              required
             >
-              {inventory.balances.map((item) => (
-                <option key={item.productId} value={item.productId}>
+              {!availableBalances.length && <LocalizedOption value="">No active products with stock</LocalizedOption>}
+              {availableBalances.map((item) => (
+                <LocalizedOption key={`${item.productId}-${item.warehouseId}`} value={`${item.productId}|${item.warehouseId}`} translate={false}>
                   {item.productName} — {item.quantity} available
-                </option>
+                </LocalizedOption>
               ))}
             </select>
           </label>
@@ -263,17 +279,18 @@ export default function SalesPage() {
             label="Quantity"
             type="number"
             min="1"
+            step="1"
             value={draft.quantity}
             onChange={(event) => updateDraftQuantity(event.target.value)}
             required
           />
           <div className="rounded-lg bg-slate-50 p-4">
-            <span className="block text-xs font-semibold text-slate-500">Sale total</span>
+            <span className="block text-xs font-semibold text-slate-500"><LocalizedText>Sale total</LocalizedText></span>
             <strong className="mt-1 block text-xl text-slate-950">
-              {Number(draft.total).toLocaleString()} ETB
+              {formatLocaleCurrency(draft.total)}
             </strong>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit">
               <ShoppingCart size={16} />

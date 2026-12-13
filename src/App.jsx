@@ -196,6 +196,12 @@ function App() {
             <Route index element={<CoreModulePage />} />
             <Route path="*" element={<CoreModulePage />} />
           </Route>
+          <Route path="/app/items" element={<ProtectedRoute functionName="Product Management" />}>
+            <Route index element={<CoreModulePage />} />
+          </Route>
+          <Route path="/app/services" element={<ProtectedRoute functionName="Product Management" />}>
+            <Route index element={<CoreModulePage />} />
+          </Route>
           <Route path="/app/procurement" element={<ProtectedRoute functionName="Procurement" />}>
             <Route index element={<ProcurementPage />} />
             <Route path="*" element={<ProcurementPage />} />

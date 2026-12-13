@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { Plus, ShieldCheck } from 'lucide-react'
 import { useCompany } from '../context/CompanyContext'
 import { useAuth } from '../context/AuthContext'
@@ -13,6 +13,8 @@ import Modal from '../components/ui/Modal'
 import PageHeader from '../components/ui/PageHeader'
 import Table from '../components/ui/Table'
 import Notification from '../components/ui/Notification'
+import LocalizedOption from '../components/ui/LocalizedOption'
+import LocalizedText from '../components/ui/LocalizedText'
 import { recordCompanyAudit } from '../services/company/companyAdminService'
 
 export default function EmployeesPage() {
@@ -275,14 +277,14 @@ export default function EmployeesPage() {
               onChange={(event) => updateDraft('phone', event.target.value)}
             />
             <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">Department</span>
+              <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Department</LocalizedText></span>
               <select
                 className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
                 value={draft.department}
                 onChange={(event) => updateDraft('department', event.target.value)}
               >
                 {['Sales', 'Inventory', 'Accounting', 'Procurement', 'Warehouse', 'Human Resources', 'Management'].map((item) => (
-                  <option key={item}>{item}</option>
+                  <LocalizedOption key={item} translate={false}>{item}</LocalizedOption>
                 ))}
               </select>
             </label>
@@ -295,7 +297,7 @@ export default function EmployeesPage() {
           </div>
 
           <div>
-            <p className="mb-2 text-sm font-semibold text-slate-700">Assigned business functions</p>
+            <p className="mb-2 text-sm font-semibold text-slate-700"><LocalizedText>Assigned business functions</LocalizedText></p>
             <div className="grid gap-2 sm:grid-cols-2">
               {BUSINESS_FUNCTIONS.map((functionName) => (
                 <label key={functionName} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm">
@@ -315,7 +317,7 @@ export default function EmployeesPage() {
               <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
                 <ShieldCheck size={17} className="text-[#12366f]" />
                 <strong className="text-sm text-slate-900">
-                  Permissions · {selectedAccessCount} actions
+                  <LocalizedText>Permissions</LocalizedText> · {selectedAccessCount} <LocalizedText>actions</LocalizedText>
                 </strong>
               </div>
               <div className="space-y-4 p-4">
@@ -342,7 +344,7 @@ export default function EmployeesPage() {
             </div>
           )}
 
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit">Save employee</Button>
           </div>

@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
+    "test:product-flow": "node tests/product-flow.test.mjs",
+    "test:i18n": "node tests/i18n.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -82,7 +82,7 @@ export function getAuthorizedModules(user, activeCompany) {
 }
 
 export function getDashboardSummary(user, activeCompany) {
-  const summary = inventoryService.getSummary(activeCompany?.id)
+  const summary = inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || [])
   if (!user?.functions?.includes('Inventory')) {
     return {
       stockBalance: null,
@@ -148,7 +148,7 @@ export function getDashboardSummary(user, activeCompany) {
 
 export function getRecentActivities(user, activeCompany) {
   if (!user?.functions?.includes('Inventory')) return []
-  const summary = inventoryService.getSummary(activeCompany?.id)
+  const summary = inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || [])
   const warehouseIds = new Set(user.warehouseIds || [])
   return summary.movements
     .filter(

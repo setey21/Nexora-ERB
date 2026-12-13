@@ -1,4 +1,11 @@
 import { forwardRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { translateUi } from '../../i18n/uiText'
+
+function localizeChildren(children) {
+  if (Array.isArray(children)) return children.map(localizeChildren)
+  return typeof children === 'string' ? translateUi(children) : children
+}
 
 const variants = {
   primary: 'bg-[#12366f] text-white hover:bg-[#0d2b58] border-[#12366f]',
@@ -17,6 +24,7 @@ const Button = forwardRef(function Button(
   { children, variant = 'primary', size = 'md', className = '', type = 'button', ...props },
   ref,
 ) {
+  useTranslation()
   return (
     <button
       ref={ref}
@@ -24,7 +32,7 @@ const Button = forwardRef(function Button(
       className={`inline-flex items-center justify-center gap-2 rounded-lg border font-semibold transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12366f] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     >
-      {children}
+      {localizeChildren(children)}
     </button>
   )
 })

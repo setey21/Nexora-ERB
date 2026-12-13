@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { PackagePlus, Plus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useCompany } from '../context/CompanyContext'
@@ -10,7 +10,10 @@ import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
 import Notification from '../components/ui/Notification'
 import Table from '../components/ui/Table'
+import LocalizedOption from '../components/ui/LocalizedOption'
 import { coreDataService } from '../services/core/coreDataService'
+import LocalizedText from '../components/ui/LocalizedText'
+import { formatLocaleCurrency, formatLocaleNumber } from '../i18n/formatters'
 
 const STATUS_TRANSITIONS = {
   Draft: 'Submitted',
@@ -25,7 +28,9 @@ export default function ProcurementPage() {
   const { user } = useAuth()
   const { activeCompany } = useCompany()
   const { records: orders, create, update } = useCoreData('procurement')
-  const inventory = inventoryService.getSummary(activeCompany?.id)
+  const inventory = inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || [])
+  const purchasableBalances = inventory.balances.filter((item) => item.status !== 'Inactive')
+  const defaultProductBalance = purchasableBalances[0]
   const [open, setOpen] = useState(false)
   const [receiveOpen, setReceiveOpen] = useState(false)
   const [selectedOrder, setSelectedOrder] = useState(null)
@@ -34,7 +39,8 @@ export default function ProcurementPage() {
     reference: '',
     supplier: '',
     date: new Date().toISOString().slice(0, 10),
-    productId: inventory.balances[0]?.productId || '',
+    productId: defaultProductBalance?.productId || '',
+    warehouseId: defaultProductBalance?.warehouseId || '',
     quantity: 1,
     total: 0,
   }))
@@ -56,12 +62,12 @@ export default function ProcurementPage() {
     {
       key: 'receivedQuantity',
       label: 'Received',
-      render: (value) => Number(value || 0).toLocaleString(),
+      render: (value) => formatLocaleNumber(value || 0),
     },
     {
       key: 'total',
       label: 'Total',
-      render: (value) => `${Number(value || 0).toLocaleString()} ETB`,
+      render: (value) => formatLocaleCurrency(value || 0),
     },
     {
       key: 'status',
@@ -114,7 +120,12 @@ export default function ProcurementPage() {
   })
 
   function selectedProduct() {
-    return inventory.balances.find((item) => item.productId === draft.productId)
+    return inventory.balances.find(
+      (item) =>
+        item.productId === draft.productId &&
+        item.warehouseId === draft.warehouseId &&
+        item.status !== 'Inactive',
+    )
   }
 
   function submit(event) {
@@ -136,7 +147,8 @@ export default function ProcurementPage() {
         reference: '',
         supplier: '',
         date: new Date().toISOString().slice(0, 10),
-        productId: inventory.balances[0]?.productId || '',
+        productId: defaultProductBalance?.productId || '',
+        warehouseId: defaultProductBalance?.warehouseId || '',
         quantity: 1,
         total: 0,
       })
@@ -240,14 +252,23 @@ export default function ProcurementPage() {
             required
           />
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-slate-700">Product</span>
+            <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Product</LocalizedText></span>
             <select
               className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
-              value={draft.productId}
-              onChange={(event) => setDraft((current) => ({ ...current, productId: event.target.value }))}
+              value={`${draft.productId}|${draft.warehouseId}`}
+              onChange={(event) => {
+                const [productId, warehouseId] = event.target.value.split('|')
+                setDraft((current) => ({ ...current, productId, warehouseId }))
+              }}
+              required
             >
-              {inventory.balances.map((item) => (
-                <option key={item.productId} value={item.productId}>{item.productName}</option>
+              {!purchasableBalances.length && (
+                <LocalizedOption value="">No active products available</LocalizedOption>
+              )}
+              {purchasableBalances.map((item) => (
+                <LocalizedOption key={`${item.productId}-${item.warehouseId}`} value={`${item.productId}|${item.warehouseId}`} translate={false}>
+                  {item.productName} — {item.warehouseName}
+                </LocalizedOption>
               ))}
             </select>
           </label>
@@ -256,6 +277,7 @@ export default function ProcurementPage() {
             label="Ordered quantity"
             type="number"
             min="1"
+            step="1"
             value={draft.quantity}
             onChange={(event) => {
               const quantity = Number(event.target.value)
@@ -277,7 +299,7 @@ export default function ProcurementPage() {
             onChange={(event) => setDraft((current) => ({ ...current, total: Number(event.target.value) }))}
             required
           />
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit">Create draft</Button>
           </div>
@@ -291,11 +313,12 @@ export default function ProcurementPage() {
             label="Accepted quantity"
             type="number"
             min="1"
+            step="1"
             value={receiptQuantity}
             onChange={(event) => setReceiptQuantity(event.target.value)}
             required
           />
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setReceiveOpen(false)}>Cancel</Button>
             <Button type="submit">Post goods receipt</Button>
           </div>

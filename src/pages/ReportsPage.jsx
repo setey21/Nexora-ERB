@@ -21,6 +21,8 @@ import {
   exportReportWord,
   getReportData,
 } from '../services/reports/reportService'
+import { translateUi } from '../i18n/uiText'
+import { formatLocaleCurrency, formatLocaleNumber } from '../i18n/formatters'
 import PageHeader from '../components/ui/PageHeader'
 import Button from '../components/ui/Button'
 import { Card, CardHeader } from '../components/ui/Card'
@@ -35,8 +37,8 @@ export default function ReportsPage() {
   const [reportType, setReportType] = useState('overview')
   const [notice, setNotice] = useState('')
   const data = useMemo(
-    () => getReportData(activeCompany?.id),
-    [activeCompany?.id],
+    () => getReportData(activeCompany?.id, activeCompany?.warehouses || []),
+    [activeCompany?.id, activeCompany?.warehouses],
   )
   const permissions =
     user.role === 'COMPANY_ADMIN' || user.role === 'SUPER_ADMIN'
@@ -55,13 +57,13 @@ export default function ReportsPage() {
             : reportType === 'relationships'
               ? data.relationships
             : [
-                { metric: 'Sales', value: `${data.totals.sales.toLocaleString()} ETB` },
-                { metric: 'Completed sales', value: `${data.totals.completedSales.toLocaleString()} ETB` },
-                { metric: 'Procurement', value: `${data.totals.procurement.toLocaleString()} ETB` },
-                { metric: 'Received goods', value: `${data.totals.receivedValue.toLocaleString()} ETB` },
-                { metric: 'Inventory value', value: `${data.totals.inventoryValue.toLocaleString()} ETB` },
+                { metric: 'Sales', value: formatLocaleCurrency(data.totals.sales) },
+                { metric: 'Completed sales', value: formatLocaleCurrency(data.totals.completedSales) },
+                { metric: 'Procurement', value: formatLocaleCurrency(data.totals.procurement) },
+                { metric: 'Received goods', value: formatLocaleCurrency(data.totals.receivedValue) },
+                { metric: 'Inventory value', value: formatLocaleCurrency(data.totals.inventoryValue) },
                 { metric: 'Low-stock products', value: String(data.totals.lowStock) },
-                { metric: 'Posted receivables', value: `${data.totals.receivables.toLocaleString()} ETB` },
+                { metric: 'Posted receivables', value: formatLocaleCurrency(data.totals.receivables) },
               ]
 
   let columns = []
@@ -75,7 +77,7 @@ export default function ReportsPage() {
       { key: 'invoiceNumber', label: 'Invoice' },
       { key: 'customer', label: 'Customer' },
       { key: 'date', label: 'Date' },
-      { key: 'total', label: 'Total', render: (value) => `${Number(value || 0).toLocaleString()} ETB` },
+      { key: 'total', label: 'Total', render: (value) => formatLocaleCurrency(value || 0) },
       { key: 'status', label: 'Status' },
     ]
   } else if (reportType === 'procurement') {
@@ -83,15 +85,15 @@ export default function ReportsPage() {
       { key: 'reference', label: 'Purchase order' },
       { key: 'supplier', label: 'Supplier' },
       { key: 'date', label: 'Date' },
-      { key: 'total', label: 'Total', render: (value) => `${Number(value || 0).toLocaleString()} ETB` },
+      { key: 'total', label: 'Total', render: (value) => formatLocaleCurrency(value || 0) },
       { key: 'status', label: 'Status' },
     ]
   } else if (reportType === 'inventory') {
     columns = [
       { key: 'productName', label: 'Product' },
       { key: 'warehouseName', label: 'Warehouse' },
-      { key: 'quantity', label: 'Quantity', render: (value) => Number(value || 0).toLocaleString() },
-      { key: 'minimum', label: 'Minimum', render: (value) => Number(value || 0).toLocaleString() },
+      { key: 'quantity', label: 'Quantity', render: (value) => formatLocaleNumber(value || 0) },
+      { key: 'minimum', label: 'Minimum', render: (value) => formatLocaleNumber(value || 0) },
     ]
   } else if (reportType === 'relationships') {
     columns = [
@@ -121,8 +123,8 @@ export default function ReportsPage() {
       { key: 'date', label: 'Date' },
       { key: 'reference', label: 'Reference' },
       { key: 'description', label: 'Description' },
-      { key: 'debit', label: 'Debit', render: (value) => `${Number(value || 0).toLocaleString()} ETB` },
-      { key: 'credit', label: 'Credit', render: (value) => `${Number(value || 0).toLocaleString()} ETB` },
+      { key: 'debit', label: 'Debit', render: (value) => formatLocaleCurrency(value || 0) },
+      { key: 'credit', label: 'Credit', render: (value) => formatLocaleCurrency(value || 0) },
       { key: 'status', label: 'Status' },
     ]
   }
@@ -159,12 +161,12 @@ export default function ReportsPage() {
   }
 
   const summaryCards = [
-    { label: 'Sales', value: `${data.totals.sales.toLocaleString()} ETB`, tone: 'lime' },
-    { label: 'Completed sales', value: `${data.totals.completedSales.toLocaleString()} ETB`, tone: 'blue' },
-    { label: 'Procurement', value: `${data.totals.procurement.toLocaleString()} ETB`, tone: 'blue' },
-    { label: 'Inventory stock', value: `${data.inventory.reduce((sum, item) => sum + Number(item.quantity || 0), 0).toLocaleString()} units`, tone: 'amber' },
-    { label: 'Inventory value', value: `${data.totals.inventoryValue.toLocaleString()} ETB`, tone: 'lime' },
-    { label: 'Received goods', value: `${data.totals.receivedValue.toLocaleString()} ETB`, tone: 'blue' },
+    { label: 'Sales', value: formatLocaleCurrency(data.totals.sales), tone: 'lime' },
+    { label: 'Completed sales', value: formatLocaleCurrency(data.totals.completedSales), tone: 'blue' },
+    { label: 'Procurement', value: formatLocaleCurrency(data.totals.procurement), tone: 'blue' },
+    { label: 'Inventory stock', value: `${formatLocaleNumber(data.inventory.reduce((sum, item) => sum + Number(item.quantity || 0), 0))} units`, tone: 'amber' },
+    { label: 'Inventory value', value: formatLocaleCurrency(data.totals.inventoryValue), tone: 'lime' },
+    { label: 'Received goods', value: formatLocaleCurrency(data.totals.receivedValue), tone: 'blue' },
   ]
 
   return (
@@ -206,7 +208,7 @@ export default function ReportsPage() {
         </div>
       )}
 
-      <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Report type">
+      <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label={translateUi('Report type')}>
         {[
           ['overview', 'Overview'],
           ['sales', 'Sales'],
@@ -227,7 +229,7 @@ export default function ReportsPage() {
             }`}
             onClick={() => setReportType(value)}
           >
-            {label}
+              {translateUi(label)}
           </button>
         ))}
       </div>
@@ -316,7 +318,7 @@ export default function ReportsPage() {
               <CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" />
               <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} />
               <YAxis tick={{ fill: '#64748b', fontSize: 12 }} />
-              <Tooltip formatter={(value) => [`${Number(value).toLocaleString()} ETB`, 'Value']} />
+              <Tooltip formatter={(value) => [formatLocaleCurrency(value), translateUi('Value')]} />
               <Bar
                 dataKey="value"
                 name="Related value"

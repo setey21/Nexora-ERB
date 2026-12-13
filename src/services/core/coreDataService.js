@@ -1,6 +1,8 @@
 const STORAGE_KEY = 'nexora.core-mock.v1'
 
 const initialStore = {
+  items: [],
+  services: [],
   products: [
     { id: 'prod-1', businessId: 'company-addis-tech', code: 'EL-001', name: 'Laptop Pro 14', sku: 'LP14', category: 'Electronics', unit: 'Piece', purchasePrice: 42000, sellingPrice: 52000, stock: 34, status: 'Active' },
     { id: 'prod-2', businessId: 'company-addis-tech', code: 'EL-002', name: 'Wireless Mouse', sku: 'WM02', category: 'Accessories', unit: 'Piece', purchasePrice: 850, sellingPrice: 1400, stock: 120, status: 'Active' },
@@ -33,6 +35,10 @@ const initialStore = {
   audit: [],
 }
 
+function createId(prefix) {
+  return `${prefix}-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`}`
+}
+
 function readStore() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(initialStore)
@@ -60,10 +66,10 @@ export const coreDataService = {
       throw new Error('A journal entry must have equal debit and credit totals.')
     }
     const record = {
-      id: `${entity}-${Date.now()}`,
-      businessId,
-      status: 'Active',
       ...values,
+      id: createId(entity),
+      businessId,
+      status: values.status || 'Active',
     }
     store[entity] = [record, ...(store[entity] || [])]
     writeStore(store)
@@ -83,7 +89,7 @@ export const coreDataService = {
     }
     store[entity] = (store[entity] || []).map((record) =>
       record.businessId === businessId && record.id === recordId
-        ? { ...record, ...values }
+        ? { ...record, ...values, id: record.id, businessId: record.businessId }
         : record,
     )
     writeStore(store)
@@ -98,7 +104,9 @@ export const coreDataService = {
     if (record.status === 'Posted' || record.status === 'Completed') {
       throw new Error('Posted and completed records cannot be deleted.')
     }
-    store[entity] = (store[entity] || []).filter((item) => item.id !== recordId)
+    store[entity] = (store[entity] || []).filter(
+      (item) => !(item.businessId === businessId && item.id === recordId),
+    )
     writeStore(store)
   },
   reset(businessId) {

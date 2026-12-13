@@ -10,13 +10,29 @@ import Table from '../components/ui/Table'
 import Notification from '../components/ui/Notification'
 import { useCoreData } from '../hooks/useCoreData'
 import { useCompany } from '../context/CompanyContext'
+import { productService } from '../services/products/productService'
+import { inventoryService } from '../services/inventory/inventoryService'
+import { translateUi } from '../i18n/uiText'
+import { formatLocaleNumber } from '../i18n/formatters'
 
 const pageConfig = {
+  items: {
+    entity: 'items',
+    title: 'Items',
+    eyebrow: 'Trade element catalog',
+    fields: ['name', 'code', 'category', 'unit', 'description', 'status'],
+  },
+  services: {
+    entity: 'services',
+    title: 'Services',
+    eyebrow: 'Service catalog',
+    fields: ['name', 'code', 'category', 'unit', 'sellingPrice', 'description', 'status'],
+  },
   products: {
     entity: 'products',
     title: 'Products',
     eyebrow: 'Product management',
-    fields: ['name', 'code', 'sku', 'category', 'unit', 'purchasePrice', 'sellingPrice'],
+    fields: ['name', 'code', 'sku', 'category', 'unit', 'purchasePrice', 'sellingPrice', 'minimumStock', 'status'],
   },
   sales: {
     entity: 'sales',
@@ -81,6 +97,8 @@ const pageConfig = {
 }
 
 const functionByModule = {
+  items: 'Product Management',
+  services: 'Product Management',
   products: 'Product Management',
   sales: 'Sales',
   procurement: 'Procurement',
@@ -114,9 +132,9 @@ function nextWorkflowStatus(moduleName, status) {
 }
 
 function labelize(value) {
-  return value
+  return translateUi(value
     .replace(/([A-Z])/g, ' $1')
-    .replace(/^./, (letter) => letter.toUpperCase())
+    .replace(/^./, (letter) => letter.toUpperCase()))
 }
 
 export default function CoreModulePage() {
@@ -125,7 +143,7 @@ export default function CoreModulePage() {
   const moduleName = location.pathname.split('/')[2]
   const config = pageConfig[moduleName] || pageConfig.products
   const { user } = useAuth()
-  const { records, create, update, remove } = useCoreData(config.entity)
+  const { records, create, update, remove, refresh } = useCoreData(config.entity)
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [draft, setDraft] = useState({})
@@ -151,19 +169,101 @@ export default function CoreModulePage() {
   const canEdit = permissions.includes('Edit')
   const canDelete = permissions.includes('Delete')
   const canApprove = permissions.includes('Approve')
+  const productInventory =
+    moduleName === 'products'
+      ? inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || [])
+      : null
 
   const columns = config.fields.map((field) => ({
     key: field,
     label: labelize(field),
     render: (value) =>
       field === 'status' ? (
-        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+          value === 'Inactive' ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700'
+        }`}>
           {value || 'Draft'}
         </span>
       ) : (
         value ?? '—'
       ),
   }))
+  if (moduleName === 'products') {
+    columns.splice(config.fields.length - 1, 0, {
+      key: 'stockOnHand',
+      label: 'Stock on hand',
+      render: (_, product) =>
+        formatLocaleNumber(productInventory.balances.filter((balance) => balance.productId === product.id)
+          .reduce((total, balance) => total + Number(balance.quantity || 0), 0)),
+    })
+  }
+  if (moduleName === 'products') {
+    columns.push({
+      key: 'actions',
+      label: 'Actions',
+      render: (_, product) => (
+        <div className="flex flex-wrap gap-2">
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                const minimumStock =
+                  product.minimumStock ??
+                  productInventory
+                    .balances.find((balance) => balance.productId === product.id)?.minimum ??
+                  0
+                setDraft({ ...product, minimumStock })
+                setEditingId(product.id)
+                setOpen(true)
+              }}
+            >
+              Edit
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                try {
+                  productService.setStatus(
+                    activeCompany.id,
+                    product.id,
+                    product.status === 'Inactive' ? 'Active' : 'Inactive',
+                  )
+                  refresh()
+                  setNotice(product.status === 'Inactive' ? 'Product activated.' : 'Product archived.')
+                } catch (error) {
+                  setNotice(error.message)
+                }
+              }}
+            >
+              {product.status === 'Inactive' ? 'Activate' : 'Archive'}
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => {
+                if (!window.confirm('Delete this product? This is available only when it has no stock or history.')) return
+                try {
+                  productService.delete(activeCompany.id, product.id)
+                  refresh()
+                  setNotice('Product deleted.')
+                } catch (error) {
+                  setNotice(error.message)
+                }
+              }}
+            >
+              Delete
+            </Button>
+          )}
+        </div>
+      ),
+    })
+  }
   if (moduleName === 'sales' || moduleName === 'procurement') {
     columns.push({
       key: 'actions',
@@ -218,13 +318,73 @@ export default function CoreModulePage() {
         )
       },
     })
+  } else if (moduleName !== 'products') {
+    columns.push({
+      key: 'actions',
+      label: 'Actions',
+      render: (_, row) => (
+        <div className="flex flex-wrap gap-2">
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setDraft(row)
+                setEditingId(row.id)
+                setOpen(true)
+              }}
+            >
+              Edit
+            </Button>
+          )}
+          {canEdit && ['Active', 'Inactive'].includes(row.status) && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                try {
+                  update(row.id, { status: row.status === 'Inactive' ? 'Active' : 'Inactive' })
+                  setNotice(row.status === 'Inactive' ? 'Record activated.' : 'Record archived.')
+                } catch (error) {
+                  setNotice(error.message)
+                }
+              }}
+            >
+              {row.status === 'Inactive' ? 'Activate' : 'Archive'}
+            </Button>
+          )}
+          {canDelete && !['Posted', 'Completed'].includes(row.status) && (
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => {
+                if (!window.confirm('Delete this record?')) return
+                try {
+                  remove(row.id)
+                  setNotice('Record deleted.')
+                } catch (error) {
+                  setNotice(error.message)
+                }
+              }}
+            >
+              Delete
+            </Button>
+          )}
+        </div>
+      ),
+    })
   }
 
   function submit(event) {
     event.preventDefault()
     try {
       if (editingId) {
-        update(editingId, draft)
+        if (moduleName === 'products') {
+          productService.update(activeCompany.id, editingId, draft)
+          refresh()
+        } else {
+          update(editingId, draft)
+        }
         setNotice(`${config.title.replace(/s$/, '')} record was updated.`)
       } else {
         const initialStatus =
@@ -233,7 +393,12 @@ export default function CoreModulePage() {
             : moduleName === 'procurement'
               ? 'Draft'
               : draft.status || 'Active'
-        create({ ...draft, status: initialStatus })
+        if (moduleName === 'products') {
+          productService.create(activeCompany.id, draft, activeCompany.warehouses || [])
+          refresh()
+        } else {
+          create({ ...draft, status: initialStatus })
+        }
         setNotice(`${config.title.replace(/s$/, '')} record was created.`)
       }
       setDraft({})
@@ -279,7 +444,7 @@ export default function CoreModulePage() {
       <Modal
         open={open}
         title={`${editingId ? 'Edit' : 'Add'} ${config.title.replace(/s$/, '').toLowerCase()}`}
-        description="Frontend-only record"
+        description={moduleName === 'products' ? 'Product details, prices, and stock settings.' : 'Company record'}
         onClose={() => {
           setOpen(false)
           setEditingId(null)
@@ -295,17 +460,22 @@ export default function CoreModulePage() {
                   key={field}
                   id={`field-${field}`}
                   label={labelize(field)}
-                  value={draft[field] || ''}
+                  value={draft[field] ?? ''}
+                  type={['purchasePrice', 'sellingPrice', 'minimumStock', 'balance', 'quantity', 'minimum', 'total', 'debit', 'credit'].includes(field) ? 'number' : 'text'}
+                  min={['purchasePrice', 'sellingPrice', 'minimumStock'].includes(field) ? '0' : undefined}
+                  step={['purchasePrice', 'sellingPrice'].includes(field) ? '0.01' : '1'}
                   onChange={(event) =>
                     setDraft((current) => ({
                       ...current,
                       [field]:
-                        ['purchasePrice', 'sellingPrice', 'balance', 'quantity', 'minimum', 'total', 'debit', 'credit'].includes(field)
+                        ['purchasePrice', 'sellingPrice', 'minimumStock', 'balance', 'quantity', 'minimum', 'total', 'debit', 'credit'].includes(field)
                           ? Number(event.target.value)
                           : event.target.value,
                     }))
                   }
-                  required={['name', 'productName', 'code', 'invoiceNumber', 'reference'].includes(field)}
+                  required={moduleName === 'products'
+                    ? ['name', 'code', 'sku', 'category', 'unit', 'purchasePrice', 'sellingPrice'].includes(field)
+                    : ['name', 'productName', 'code', 'invoiceNumber', 'reference'].includes(field)}
                 />
               ))}
           </div>
@@ -337,9 +507,9 @@ export default function CoreModulePage() {
               )}
             </div>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit">Save record</Button>
+            <Button type="submit">Save {moduleName === 'products' ? 'product' : 'record'}</Button>
           </div>
         </form>
       </Modal>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -10,6 +10,9 @@ import Input from '../../components/ui/Input'
 import Modal from '../../components/ui/Modal'
 import Notification from '../../components/ui/Notification'
 import Table from '../../components/ui/Table'
+import LocalizedOption from '../../components/ui/LocalizedOption'
+import LocalizedText from '../../components/ui/LocalizedText'
+import { formatLocaleNumber } from '../../i18n/formatters'
 
 const operationConfig = {
   'goods-receiving': {
@@ -59,8 +62,8 @@ export default function InventoryOperationsPage() {
   const [notice, setNotice] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const summary = useMemo(
-    () => inventoryService.getSummary(activeCompany?.id),
-    [activeCompany?.id, refreshKey],
+    () => inventoryService.getSummary(activeCompany?.id, activeCompany?.warehouses || []),
+    [activeCompany?.id, activeCompany?.warehouses, refreshKey],
   )
   const operations = useMemo(
     () => inventoryService.getOperations(activeCompany?.id, config?.operationType),
@@ -99,7 +102,7 @@ export default function InventoryOperationsPage() {
       label: 'Destination',
       render: (value) => value || '—',
     },
-    { key: 'quantity', label: 'Quantity', render: (value) => Number(value || 0).toLocaleString() },
+    { key: 'quantity', label: 'Quantity', render: (value) => formatLocaleNumber(value || 0) },
     { key: 'reason', label: 'Reason', render: (value) => value || '—' },
     { key: 'status', label: 'Status' },
   ]
@@ -108,20 +111,28 @@ export default function InventoryOperationsPage() {
     columns.push({
       key: 'actions',
       label: 'Actions',
-      render: (_, row) =>
-        canApprove && row.status === 'Submitted' ? (
+      render: (_, row) => {
+        if (!canApprove || !['Submitted', 'Approved'].includes(row.status)) return null
+        const isApproved = row.status === 'Approved'
+        return (
           <Button
             size="sm"
             variant="secondary"
             onClick={() => {
-              inventoryService.updateOperationStatus(activeCompany.id, row.id, 'Approved')
-              setRefreshKey((value) => value + 1)
-              setNotice('Store request approved.')
+              try {
+                if (isApproved) inventoryService.issueStoreRequest(activeCompany.id, row.id)
+                else inventoryService.approveStoreRequest(activeCompany.id, row.id)
+                setRefreshKey((value) => value + 1)
+                setNotice(isApproved ? 'Store request issued and stock updated.' : 'Store request approved.')
+              } catch (error) {
+                setNotice(error.message)
+              }
             }}
           >
-            Approve
+            {isApproved ? 'Issue stock' : 'Approve'}
           </Button>
-        ) : null,
+        )
+      },
     })
   }
 
@@ -213,25 +224,25 @@ export default function InventoryOperationsPage() {
             required
           />
 
-          {config.operationType !== 'Store Request' && (
-            <>
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Product</span>
+          <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Product</LocalizedText></span>
                 <select
                   className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
                   value={draft.productId}
                   onChange={(event) => setDraft((current) => ({ ...current, productId: event.target.value }))}
                   required
                 >
-                  <option value="">Select product</option>
-                  {summary.balances.map((item) => (
-                    <option key={item.productId} value={item.productId}>
+                  <LocalizedOption value="">Select product</LocalizedOption>
+                  {[...new Map(summary.balances
+                    .filter((item) => item.status !== 'Inactive')
+                    .map((item) => [item.productId, item])).values()].map((item) => (
+                    <LocalizedOption key={item.productId} value={item.productId} translate={false}>
                       {item.productName}
-                    </option>
+                    </LocalizedOption>
                   ))}
                 </select>
-              </label>
-              <label className="block">
+          </label>
+          <label className="block">
                 <span className="mb-2 block text-sm font-semibold text-slate-700">
                   {config.operationType === 'Store Transfer' ? 'Source warehouse' : 'Warehouse'}
                 </span>
@@ -241,31 +252,29 @@ export default function InventoryOperationsPage() {
                   onChange={(event) => setDraft((current) => ({ ...current, warehouseId: event.target.value }))}
                   required
                 >
-                  <option value="">Select warehouse</option>
+                  <LocalizedOption value="">Select warehouse</LocalizedOption>
                   {activeCompany.warehouses.map((warehouse) => (
-                    <option key={warehouse.id} value={warehouse.id}>
+                    <LocalizedOption key={warehouse.id} value={warehouse.id} translate={false}>
                       {warehouse.name}
-                    </option>
+                    </LocalizedOption>
                   ))}
                 </select>
-              </label>
-            </>
-          )}
+          </label>
 
           {config.operationType === 'Store Transfer' && (
             <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">Destination warehouse</span>
+              <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Destination warehouse</LocalizedText></span>
               <select
                 className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
                 value={draft.destinationWarehouseId}
                 onChange={(event) => setDraft((current) => ({ ...current, destinationWarehouseId: event.target.value }))}
                 required
               >
-                <option value="">Select destination</option>
+                <LocalizedOption value="">Select destination</LocalizedOption>
                 {activeCompany.warehouses.map((warehouse) => (
-                  <option key={warehouse.id} value={warehouse.id}>
+                  <LocalizedOption key={warehouse.id} value={warehouse.id} translate={false}>
                     {warehouse.name}
-                  </option>
+                  </LocalizedOption>
                 ))}
               </select>
             </label>
@@ -273,14 +282,14 @@ export default function InventoryOperationsPage() {
 
           {config.operationType === 'Stock Adjustment' && (
             <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">Adjustment</span>
+              <span className="mb-2 block text-sm font-semibold text-slate-700"><LocalizedText>Adjustment</LocalizedText></span>
               <select
                 className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
                 value={draft.adjustmentType}
                 onChange={(event) => setDraft((current) => ({ ...current, adjustmentType: event.target.value }))}
               >
-                <option>Increase</option>
-                <option>Decrease</option>
+                <LocalizedOption>Increase</LocalizedOption>
+                <LocalizedOption>Decrease</LocalizedOption>
               </select>
             </label>
           )}
@@ -295,24 +304,23 @@ export default function InventoryOperationsPage() {
             />
           )}
 
-          {config.operationType !== 'Store Request' && (
-            <Input
-              id="operation-quantity"
-              label="Quantity"
-              type="number"
-              min="1"
-              value={draft.quantity}
-              onChange={(event) => setDraft((current) => ({ ...current, quantity: event.target.value }))}
-              required
-            />
-          )}
+          <Input
+            id="operation-quantity"
+            label="Quantity"
+            type="number"
+            min="1"
+            step="1"
+            value={draft.quantity}
+            onChange={(event) => setDraft((current) => ({ ...current, quantity: event.target.value }))}
+            required
+          />
           <Input
             id="operation-reason"
             label="Reason or note"
             value={draft.reason}
             onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))}
           />
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit">Save and post</Button>
           </div>

@@ -4,6 +4,7 @@ import { useCompany } from '../context/CompanyContext'
 import PageHeader from '../components/ui/PageHeader'
 import { Card, CardHeader } from '../components/ui/Card'
 import { getEmployeeProfile } from '../services/dashboard/employeeDashboardService'
+import LocalizedText from '../components/ui/LocalizedText'
 
 export default function MyProfilePage() {
   const { user } = useAuth()
@@ -27,32 +28,32 @@ export default function MyProfilePage() {
                 .join('')
                 .slice(0, 2)}
             </span>
-            <strong className="mt-4 text-lg text-slate-950">{profile.name}</strong>
-            <span className="mt-1 text-sm font-semibold text-[#173c72]">{profile.role}</span>
-            <span className="mt-2 text-xs text-slate-500">{profile.email}</span>
+            <strong className="mt-4 break-words text-lg text-slate-950">{profile.name}</strong>
+            <span className="mt-1 text-sm font-semibold text-[#173c72]"><LocalizedText>{profile.role}</LocalizedText></span>
+            <span className="mt-2 break-all text-xs text-slate-500">{profile.email}</span>
           </div>
           <Card className="mt-5">
             <CardHeader title="Personal information" description="Employee account and employment details" />
             <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4">
               <div className="rounded-xl bg-slate-50 p-4">
                 <Hash size={18} className="text-[#173c72]" />
-                <span className="mt-3 block text-xs text-slate-500">Employee ID</span>
+                <span className="mt-3 block text-xs text-slate-500"><LocalizedText>Employee ID</LocalizedText></span>
                 <strong className="mt-1 block text-sm text-slate-900">{profile.employeeId}</strong>
               </div>
               <div className="rounded-xl bg-slate-50 p-4">
                 <BriefcaseBusiness size={18} className="text-[#173c72]" />
-                <span className="mt-3 block text-xs text-slate-500">Department</span>
+                <span className="mt-3 block text-xs text-slate-500"><LocalizedText>Department</LocalizedText></span>
                 <strong className="mt-1 block text-sm text-slate-900">{profile.department}</strong>
               </div>
               <div className="rounded-xl bg-slate-50 p-4">
                 <Phone size={18} className="text-[#173c72]" />
-                <span className="mt-3 block text-xs text-slate-500">Phone</span>
+                <span className="mt-3 block text-xs text-slate-500"><LocalizedText>Phone</LocalizedText></span>
                 <strong className="mt-1 block text-sm text-slate-900">{profile.phone}</strong>
               </div>
               <div className="rounded-xl bg-slate-50 p-4">
                 <ShieldCheck size={18} className="text-[#173c72]" />
-                <span className="mt-3 block text-xs text-slate-500">Account status</span>
-                <strong className="mt-1 block text-sm text-emerald-700">{profile.status}</strong>
+                <span className="mt-3 block text-xs text-slate-500"><LocalizedText>Account status</LocalizedText></span>
+                <strong className="mt-1 block text-sm text-emerald-700"><LocalizedText>{profile.status}</LocalizedText></strong>
               </div>
             </div>
           </Card>
@@ -62,20 +63,20 @@ export default function MyProfilePage() {
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             <div className="rounded-xl bg-slate-50 p-4">
               <Building2 size={18} className="text-[#173c72]" />
-              <span className="mt-3 block text-xs text-slate-500">Business</span>
+              <span className="mt-3 block text-xs text-slate-500"><LocalizedText>Business</LocalizedText></span>
               <strong className="mt-1 block text-sm text-slate-900">{activeCompany?.name}</strong>
               <span className="mt-1 block text-xs text-slate-500">{activeCompany?.businessType}</span>
             </div>
             <div className="rounded-xl bg-slate-50 p-4">
               <MapPin size={18} className="text-[#173c72]" />
-              <span className="mt-3 block text-xs text-slate-500">Assigned branch</span>
+              <span className="mt-3 block text-xs text-slate-500"><LocalizedText>Assigned branch</LocalizedText></span>
               <strong className="mt-1 block text-sm text-slate-900">{profile.branchName}</strong>
             </div>
             <div className="rounded-xl bg-slate-50 p-4 sm:col-span-2">
               <Warehouse size={18} className="text-[#173c72]" />
-              <span className="mt-3 block text-xs text-slate-500">Assigned warehouses</span>
+              <span className="mt-3 block text-xs text-slate-500"><LocalizedText>Assigned warehouses</LocalizedText></span>
               <strong className="mt-1 block text-sm text-slate-900">
-                {profile.warehouseNames.join(', ') || 'Not assigned'}
+                {profile.warehouseNames.join(', ') || <LocalizedText>Not assigned</LocalizedText>}
               </strong>
             </div>
           </div>
@@ -90,7 +91,7 @@ export default function MyProfilePage() {
               className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
             >
               <ShieldCheck size={13} className="text-[#173c72]" />
-              {functionName}
+              <LocalizedText>{functionName}</LocalizedText>
             </span>
           ))}
         </div>
@@ -100,18 +101,18 @@ export default function MyProfilePage() {
         <div className="grid gap-4 p-5 md:grid-cols-2">
           {profile.functions.map((functionName) => (
             <div key={functionName} className="rounded-xl border border-slate-200 p-4">
-              <strong className="block text-sm text-slate-900">{functionName}</strong>
+              <strong className="block text-sm text-slate-900"><LocalizedText>{functionName}</LocalizedText></strong>
               <div className="mt-3 flex flex-wrap gap-2">
                 {(profile.permissions[functionName] || []).map((permission) => (
                   <span
                     key={permission}
                     className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[#173c72]"
                   >
-                    {permission}
+                    <LocalizedText>{permission}</LocalizedText>
                   </span>
                 ))}
                 {(profile.permissions[functionName] || []).length === 0 && (
-                  <span className="text-xs text-slate-500">No actions assigned</span>
+                  <span className="text-xs text-slate-500"><LocalizedText>No actions assigned</LocalizedText></span>
                 )}
               </div>
             </div>

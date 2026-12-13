@@ -8,6 +8,7 @@ import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
 import Notification from '../components/ui/Notification'
 import Table from '../components/ui/Table'
+import { formatLocaleCurrency } from '../i18n/formatters'
 
 export default function AccountingPage() {
   const { user } = useAuth()
@@ -36,12 +37,12 @@ export default function AccountingPage() {
     {
       key: 'debit',
       label: 'Debit',
-      render: (value) => `${Number(value || 0).toLocaleString()} ETB`,
+      render: (value) => formatLocaleCurrency(value || 0),
     },
     {
       key: 'credit',
       label: 'Credit',
-      render: (value) => `${Number(value || 0).toLocaleString()} ETB`,
+      render: (value) => formatLocaleCurrency(value || 0),
     },
     {
       key: 'status',
@@ -211,7 +212,7 @@ export default function AccountingPage() {
               required
             />
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit">Create draft</Button>
           </div>

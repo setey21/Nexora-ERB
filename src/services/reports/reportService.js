@@ -1,3 +1,5 @@
+import { formatLocaleDate } from '../../i18n/formatters.js'
+import { translateUi } from '../../i18n/uiText.js'
 import { coreDataService } from '../core/coreDataService'
 import { inventoryService } from '../inventory/inventoryService'
 import { jsPDF } from 'jspdf'
@@ -13,10 +15,10 @@ import {
   WidthType,
 } from 'docx'
 
-export function getReportData(businessId) {
+export function getReportData(businessId, warehouses = []) {
   const sales = coreDataService.list(businessId, 'sales')
   const procurement = coreDataService.list(businessId, 'procurement')
-  const inventorySummary = inventoryService.getSummary(businessId)
+  const inventorySummary = inventoryService.getSummary(businessId, warehouses)
   const inventory = inventorySummary.balances
   const inventoryMovements = inventorySummary.movements
   const accounting = coreDataService.list(businessId, 'accounting')
@@ -227,7 +229,7 @@ export async function exportReportWord(fileName, title, rows) {
             text: title,
             heading: HeadingLevel.HEADING_1,
           }),
-          new Paragraph(`Generated on ${new Date().toLocaleString()}`),
+          new Paragraph(`${translateUi('Generated on')} ${formatLocaleDate(new Date(), { dateStyle: 'medium', timeStyle: 'short' })}`),
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: headers.length ? [headerRow, ...bodyRows] : [],

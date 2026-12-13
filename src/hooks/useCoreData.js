@@ -20,8 +20,9 @@ export function useCoreData(entity) {
   const create = useCallback(
     (values) => {
       if (!businessId) throw new Error('Select a company first.')
-      coreDataService.create(businessId, entity, values)
+      const created = coreDataService.create(businessId, entity, values)
       refresh()
+      return created
     },
     [businessId, entity, refresh],
   )
@@ -29,8 +30,9 @@ export function useCoreData(entity) {
   const update = useCallback(
     (recordId, values) => {
       if (!businessId) throw new Error('Select a company first.')
-      coreDataService.update(businessId, entity, recordId, values)
+      const updated = coreDataService.update(businessId, entity, recordId, values)
       refresh()
+      return updated
     },
     [businessId, entity, refresh],
   )

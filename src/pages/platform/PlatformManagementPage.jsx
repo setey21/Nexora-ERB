@@ -10,6 +10,8 @@ import Modal from '../../components/ui/Modal'
 import Notification from '../../components/ui/Notification'
 import Table from '../../components/ui/Table'
 import { Card, CardHeader } from '../../components/ui/Card'
+import LocalizedText from '../../components/ui/LocalizedText'
+import { formatLocaleCurrency, formatLocaleDate } from '../../i18n/formatters'
 
 const sectionConfig = {
   subscriptions: { title: 'Subscriptions', eyebrow: 'Subscription management', description: 'Monitor plans, periods, renewal dates and company subscription status.' },
@@ -109,7 +111,7 @@ export default function PlatformManagementPage() {
   } else if (section === 'plans') {
     columns = [
       { key: 'name', label: 'Plan' },
-      { key: 'price', label: 'Price', render: (value, row) => `${Number(value).toLocaleString()} ${row.currency}` },
+      { key: 'price', label: 'Price', render: (value, row) => formatLocaleCurrency(value, row.currency) },
       { key: 'period', label: 'Period' },
       { key: 'maxUsers', label: 'Users' },
       { key: 'maxBranches', label: 'Branches' },
@@ -123,7 +125,7 @@ export default function PlatformManagementPage() {
       { key: 'role', label: 'Role' },
       { key: 'companyName', label: 'Company', render: (value) => value || 'Platform' },
       { key: 'status', label: 'Status' },
-      { key: 'lastLogin', label: 'Last login', render: (value) => value ? new Date(value).toLocaleString() : '—' },
+      { key: 'lastLogin', label: 'Last login', render: (value) => value ? formatLocaleDate(value, { dateStyle: 'medium', timeStyle: 'short' }) : '—' },
     ]
     rows = state.users
   } else if (section === 'business-types') {
@@ -135,7 +137,7 @@ export default function PlatformManagementPage() {
     rows = state.businessTypes
   } else if (section === 'audit') {
     columns = [
-      { key: 'date', label: 'Date', render: (value) => new Date(value).toLocaleString() },
+      { key: 'date', label: 'Date', render: (value) => formatLocaleDate(value, { dateStyle: 'medium', timeStyle: 'short' }) },
       { key: 'actor', label: 'Actor' },
       { key: 'action', label: 'Action' },
       { key: 'target', label: 'Target' },
@@ -148,7 +150,7 @@ export default function PlatformManagementPage() {
       { key: 'subject', label: 'Subject' },
       { key: 'priority', label: 'Priority' },
       { key: 'status', label: 'Status' },
-      { key: 'createdAt', label: 'Created', render: (value) => new Date(value).toLocaleString() },
+      { key: 'createdAt', label: 'Created', render: (value) => formatLocaleDate(value, { dateStyle: 'medium', timeStyle: 'short' }) },
     ]
     rows = state.support
   } else if (section === 'roles') {
@@ -238,14 +240,13 @@ export default function PlatformManagementPage() {
         <div className="grid gap-5 md:grid-cols-3">
           {state.plans.map((plan) => (
             <Card key={plan.id} className="p-5">
-              <CardHeader title={plan.name} description={`${plan.period} subscription`} />
+              <CardHeader title={plan.name} translateTitle={false} description={`${plan.period} subscription`} />
               <div className="p-5">
-                <strong className="text-3xl text-slate-950">{Number(plan.price).toLocaleString()}</strong>
-                <span className="ml-1 text-sm text-slate-500">{plan.currency}</span>
+                <strong className="text-3xl text-slate-950">{formatLocaleCurrency(plan.price, plan.currency)}</strong>
                 <dl className="mt-5 space-y-3 text-sm">
-                  <div className="flex justify-between"><dt className="text-slate-500">Users</dt><dd className="font-bold">{plan.maxUsers}</dd></div>
-                  <div className="flex justify-between"><dt className="text-slate-500">Branches</dt><dd className="font-bold">{plan.maxBranches}</dd></div>
-                  <div className="flex justify-between"><dt className="text-slate-500">Warehouses</dt><dd className="font-bold">{plan.maxWarehouses}</dd></div>
+                  <div className="flex justify-between"><dt className="text-slate-500"><LocalizedText>Users</LocalizedText></dt><dd className="font-bold">{plan.maxUsers}</dd></div>
+                  <div className="flex justify-between"><dt className="text-slate-500"><LocalizedText>Branches</LocalizedText></dt><dd className="font-bold">{plan.maxBranches}</dd></div>
+                  <div className="flex justify-between"><dt className="text-slate-500"><LocalizedText>Warehouses</LocalizedText></dt><dd className="font-bold">{plan.maxWarehouses}</dd></div>
                 </dl>
                 <Button
                   className="mt-5 w-full"

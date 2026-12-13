@@ -8,6 +8,8 @@ import PageHeader from '../components/ui/PageHeader'
 import { Card, CardHeader } from '../components/ui/Card'
 import Table from '../components/ui/Table'
 import EmptyState from '../components/ui/EmptyState'
+import { translateUi } from '../i18n/uiText'
+import { formatLocaleCurrency } from '../i18n/formatters'
 
 const MODULE_TITLES = {
   'chart-of-accounts': 'Chart of Accounts',
@@ -39,12 +41,12 @@ export default function AccountingWorkspacePage() {
   const { activeCompany } = useCompany()
   const [period] = useState('Current period')
   const summary = useMemo(
-    () => getAccountingSummary(activeCompany?.id),
-    [activeCompany?.id],
+    () => getAccountingSummary(activeCompany?.id, activeCompany?.warehouses || []),
+    [activeCompany?.id, activeCompany?.warehouses],
   )
   const trialBalance = useMemo(
-    () => getTrialBalance(activeCompany?.id),
-    [activeCompany?.id],
+    () => getTrialBalance(activeCompany?.id, activeCompany?.warehouses || []),
+    [activeCompany?.id, activeCompany?.warehouses],
   )
   const permissions =
     user.role === 'COMPANY_ADMIN' || user.role === 'SUPER_ADMIN'
@@ -56,15 +58,15 @@ export default function AccountingWorkspacePage() {
     moduleKey === 'trial-balance'
       ? [
           { key: 'account', label: 'Account' },
-          { key: 'debit', label: 'Debit', render: (value) => `${Number(value).toLocaleString()} ETB` },
-          { key: 'credit', label: 'Credit', render: (value) => `${Number(value).toLocaleString()} ETB` },
+          { key: 'debit', label: 'Debit', render: (value) => formatLocaleCurrency(value) },
+          { key: 'credit', label: 'Credit', render: (value) => formatLocaleCurrency(value) },
         ]
       : [
           { key: 'date', label: 'Date' },
           { key: 'reference', label: 'Reference' },
           { key: 'description', label: 'Description' },
-          { key: 'debit', label: 'Debit', render: (value) => `${Number(value || 0).toLocaleString()} ETB` },
-          { key: 'credit', label: 'Credit', render: (value) => `${Number(value || 0).toLocaleString()} ETB` },
+          { key: 'debit', label: 'Debit', render: (value) => formatLocaleCurrency(value || 0) },
+          { key: 'credit', label: 'Credit', render: (value) => formatLocaleCurrency(value || 0) },
           { key: 'status', label: 'Status' },
         ]
   const rows = moduleKey === 'trial-balance' ? trialBalance.totals : postedEntries
@@ -79,16 +81,16 @@ export default function AccountingWorkspacePage() {
       {moduleKey !== 'trial-balance' && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: 'Cash and bank', value: `${summary.cashAndBanks.toLocaleString()} ETB`, icon: Landmark },
-            { label: 'Accounts receivable', value: `${summary.receivables.toLocaleString()} ETB`, icon: ReceiptText },
-            { label: 'Accounts payable', value: `${summary.payables.toLocaleString()} ETB`, icon: Calculator },
+            { label: 'Cash and bank', value: formatLocaleCurrency(summary.cashAndBanks), icon: Landmark },
+            { label: 'Accounts receivable', value: formatLocaleCurrency(summary.receivables), icon: ReceiptText },
+            { label: 'Accounts payable', value: formatLocaleCurrency(summary.payables), icon: Calculator },
             { label: 'Pending entries', value: String(summary.pending.length), icon: Scale },
           ].map(({ label, value, icon: Icon }) => (
             <Card key={label} className="nexora-enter p-5">
               <span className="grid h-10 w-10 place-items-center rounded-lg bg-blue-50 text-[#173c72]">
                 <Icon size={18} />
               </span>
-              <p className="mt-4 text-sm text-slate-500">{label}</p>
+              <p className="mt-4 text-sm text-slate-500">{translateUi(label)}</p>
               <strong className="mt-1 block text-xl text-slate-950">{value}</strong>
             </Card>
           ))}
@@ -101,7 +103,7 @@ export default function AccountingWorkspacePage() {
             title={moduleKey === 'trial-balance' ? 'Trial balance totals' : title}
             description={
               moduleKey === 'trial-balance'
-                ? `Debit ${trialBalance.debit.toLocaleString()} ETB · Credit ${trialBalance.credit.toLocaleString()} ETB`
+                ? `${translateUi('Debit')} ${formatLocaleCurrency(trialBalance.debit)} · ${translateUi('Credit')} ${formatLocaleCurrency(trialBalance.credit)}`
                 : 'Posted records only'
             }
           />
