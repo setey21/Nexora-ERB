@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+:root {
+  font-family: "Times New Roman", Times, serif;
+  color: #0f172a;
+  background: #f4f6f9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+h1 {
+  font-size: clamp(1.65rem, 2vw, 2.1rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: clamp(1.15rem, 1.4vw, 1.35rem);
+  line-height: 1.25;
+}
+
+h3,
+strong,
+b {
+  font-weight: 700;
+}
+
+button,
+input,
+textarea,
+select,
+table {
+  font-family: "Times New Roman", Times, serif;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+@keyframes nexora-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+main,
+.nexora-enter {
+  animation: nexora-enter 240ms ease-out both;
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.18) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255,255,255,.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 1360px) and (min-width: 1024px) {
+  .login-page {
+    grid-template-columns: 64% 36%;
+  }
+
+  .login-page h1 {
+    font-size: 48px;
+  }
+
+  .login-page .max-w-\[420px\] {
+    max-width: 390px;
+  }
+}
+
+@media (max-height: 760px) {
+  .login-page [class*="mt-5"] {
+    margin-top: 12px;
+  }
+
+  .login-page [class*="h-[96px]"] {
+    height: 84px;
+    width: 84px;
+  }
+}
